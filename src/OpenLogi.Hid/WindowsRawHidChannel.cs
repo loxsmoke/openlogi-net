@@ -10,15 +10,33 @@ namespace OpenLogi.Hid;
 /// <c>windows_hid.rs</c>); the multi-method write fallback there is a future
 /// hardening step — this uses HidSharp's stream write.
 /// </summary>
+[System.Diagnostics.DebuggerDisplay("{DebuggerText,nq}")]
 public sealed class WindowsRawHidChannel : IRawHidChannel, IDisposable
 {
+    // The Bluetooth HID-over-GATT service id, present in the device path of a BLE node.
+    private const string BleHidServiceId = "00001812-0000-1000-8000-00805f9b34fb";
+
     private readonly HidStream _stream;
     private readonly int _maxInput;
     private readonly int _maxOutput;
     private readonly (bool SupportsShort, bool SupportsLong)? _support;
+    private ChannelDiagnostics? _diagnostics;
 
     public ushort VendorId { get; }
     public ushort ProductId { get; }
+
+    /// <summary>The full OS device path of the node this handle is open on.</summary>
+    public string DevicePath { get; }
+
+    /// <inheritdoc/>
+    public string NodeDescription { get; }
+
+    /// <inheritdoc/>
+    public void AttachDiagnostics(ChannelDiagnostics diagnostics) => _diagnostics = diagnostics;
+
+    // What the debugger shows for `this` when it stops inside a read or write: the
+    // device, its users and the handle state once a HidppChannel owns this, else the node.
+    private string DebuggerText => _diagnostics?.Describe() ?? NodeDescription;
 
     private WindowsRawHidChannel(HidDevice device, HidStream stream, (bool, bool)? support)
     {
@@ -43,6 +61,33 @@ public sealed class WindowsRawHidChannel : IRawHidChannel, IDisposable
         _support = support;
         VendorId = (ushort)device.VendorID;
         ProductId = (ushort)device.ProductID;
+        DevicePath = device.DevicePath;
+        NodeDescription = DescribeNode(VendorId, ProductId, DevicePath, support);
+    }
+
+    /// <summary>
+    /// The node in one phrase, built once per open: ids, interface/collection, transport
+    /// when it is Bluetooth LE, which HID++ report sizes it carries and — on a receiver —
+    /// which half of the split it is. E.g. <c>046d:c547 mi_02&amp;col01 short-only (receiver control)</c>.
+    /// </summary>
+    public static string DescribeNode(ushort vendorId, ushort productId, string devicePath, (bool Short, bool Long)? support)
+    {
+        var text = new System.Text.StringBuilder($"{vendorId:x4}:{productId:x4}");
+        var detail = HidCollectionPath.InterfaceDetail(devicePath);
+        if (detail.Length > 0) text.Append(' ').Append(detail);
+        if (devicePath.Contains(BleHidServiceId, StringComparison.OrdinalIgnoreCase)) text.Append(" BLE");
+        if (support is { } s)
+        {
+            text.Append(s switch
+            {
+                (true, true) => " short+long",
+                (true, false) => " short-only",
+                _ => " long-only",
+            });
+            if (OpenLogi.HidPP.Receiver.Receivers.IsReceiverPid(vendorId, productId))
+                text.Append(s.Short ? " (receiver control)" : " (receiver device traffic)");
+        }
+        return text.ToString();
     }
 
     /// <summary>Open a HID device into a raw channel.</summary>
@@ -61,14 +106,33 @@ public sealed class WindowsRawHidChannel : IRawHidChannel, IDisposable
         return Task.FromResult(src.Length);
     }
 
+    /// <summary>
+    /// Reads the next HID input report into <paramref name="buf"/> and returns the byte count copied.
+    ///
+    /// Note1:
+    /// Cancellation is only ever the channel being disposed, so closing the
+    /// stream is the right way to unblock the read (the owner disposes the
+    /// channel right after; a second Dispose is harmless). A token already
+    /// cancelled fires the callback synchronously here, and the read below
+    /// then fails as "Closed." straight away.
+    /// Note2:
+    /// Report the cancelled read as "no data": the read loop sees its token
+    /// and exits. Throwing an OperationCanceledException here left our code
+    /// through Task.Run, so the debugger stopped on it as user-unhandled on
+    /// every channel close — each sweep at startup and on every power-on.
+    /// Note3:
+    /// Anything else (IOException from a stale handle, ObjectDisposedException
+    /// from a close we did not request) is a failed read: the read loop backs
+    /// off and, after sustained failure, asks for a reopen. HidSharp's own
+    /// exception says nothing about which handle failed, and this is where the
+    /// debugger stops (the exception leaves our code through Task.Run) — so
+    /// rethrow it with the device, its users and the read history in the
+    /// message, which is what the debugger's exception window shows. Only on
+    /// failure, so it costs nothing while reads work.
+    /// </summary>
     public Task<int> ReadReportAsync(Memory<byte> buf, CancellationToken cancellationToken) =>
         Task.Run(() =>
         {
-            // Cancellation is only ever the channel being disposed, so closing the
-            // stream is the right way to unblock the read (the owner disposes the
-            // channel right after; a second Dispose is harmless). A token already
-            // cancelled fires the callback synchronously here, and the read below
-            // then fails as "Closed." straight away.
             using var unblock = cancellationToken.Register(static s => ((HidStream)s!).Close(), _stream);
             var temp = new byte[_maxInput];
             try
@@ -80,21 +144,17 @@ public sealed class WindowsRawHidChannel : IRawHidChannel, IDisposable
             }
             catch (ObjectDisposedException) when (cancellationToken.IsCancellationRequested)
             {
-                // Report the cancelled read as "no data": the read loop sees its token
-                // and exits. Throwing an OperationCanceledException here left our code
-                // through Task.Run, so the debugger stopped on it as user-unhandled on
-                // every channel close — each sweep at startup and on every power-on.
                 return 0;
             }
-            // Anything else (IOException from a stale handle, ObjectDisposedException
-            // from a close we did not request) propagates: the read loop treats it as a
-            // failed read, backs off, and after sustained failure asks for a reopen.
+            catch (Exception e)
+            {
+                throw new ChannelException(ChannelErrorKind.Implementation,
+                    $"HID read failed: {DebuggerText} — "
+                    + $"{_diagnostics?.DescribeReads() ?? "no read history"} — {ChannelDiagnostics.DescribeException(e)}", e);
+            }
         }, CancellationToken.None); // the token ends the read via the close above, never by cancelling the task
 
     public (bool SupportsShort, bool SupportsLong)? SupportsShortLongHidpp() => _support;
-
-    public Task<int> GetReportDescriptorAsync(Memory<byte> buf) =>
-        throw new NotSupportedException("descriptor is parsed eagerly in SupportsShortLongHidpp");
 
     public void Dispose()
     {

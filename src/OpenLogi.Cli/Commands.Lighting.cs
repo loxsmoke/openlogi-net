@@ -23,7 +23,7 @@ static partial class Commands
                 if (route is null) continue;
 
                 var label = dev.Codename ?? dev.Kind.ToString();
-                await using var session = await DeviceSession.OpenAsync(route);
+                await using var session = await DeviceSession.OpenAsync(route, CliUse);
                 if (session is null) { Console.WriteLine($"{label}: could not open"); continue; }
                 var ok = await session.ApplyLightingAsync(r, g, b);
                 Console.WriteLine($"{label}: {(ok ? $"set to #{hex}" : "no supported lighting feature")}");
@@ -41,7 +41,7 @@ static partial class Commands
                 var route = DeviceRoute.DeviceRouteFor(inv, dev.Slot);
                 if (route is null) continue;
                 var label = dev.Codename ?? dev.Kind.ToString();
-                await using var session = await DeviceSession.OpenAsync(route);
+                await using var session = await DeviceSession.OpenAsync(route, CliUse);
                 if (session is null) continue;
                 if (await session.ReadBrightnessAsync() is not { } before) continue;
                 await session.ApplyBrightnessAsync(target);
@@ -78,7 +78,7 @@ static partial class Commands
                 if (dev.Capabilities?.Lighting != true) continue;
                 var route = DeviceRoute.DeviceRouteFor(inv, dev.Slot);
                 if (route is null) continue;
-                await using var session = await DeviceSession.OpenAsync(route);
+                await using var session = await DeviceSession.OpenAsync(route, CliUse);
                 if (session is null) continue;
                 var (r0, g0, b0) = Frame(0);
                 if (!await session.ApplyPerKeyColorAsync(r0, g0, b0)) { Console.WriteLine("no 0x8081"); continue; }
@@ -113,7 +113,7 @@ static partial class Commands
                 if (dev.Capabilities?.Lighting != true) continue;
                 var route = DeviceRoute.DeviceRouteFor(inv, dev.Slot);
                 if (route is null) continue;
-                await using var session = await DeviceSession.OpenAsync(route);
+                await using var session = await DeviceSession.OpenAsync(route, CliUse);
                 if (session is null) continue;
                 if (!await session.ApplyPerKeyMapAsync(map)) continue;
                 for (byte i = 0; i < 8; i++) Console.WriteLine($"  zone 0x{start + i:x2} = {colors[i].Name}");
@@ -133,7 +133,7 @@ static partial class Commands
                 if (dev.Capabilities?.Lighting != true) continue;
                 var route = DeviceRoute.DeviceRouteFor(inv, dev.Slot);
                 if (route is null) continue;
-                await using var session = await DeviceSession.OpenAsync(route);
+                await using var session = await DeviceSession.OpenAsync(route, CliUse);
                 if (session is null) continue;
                 var ok = await session.SetKeyZoneAsync(zoneId, r, g, b);
                 Console.WriteLine($"{dev.Codename}: zone 0x{zoneId:x2} = #{hex} → {(ok ? "set (holding 8s)" : "no 0x8081")}");
@@ -159,7 +159,7 @@ static partial class Commands
                 var route = DeviceRoute.DeviceRouteFor(inv, dev.Slot);
                 if (route is null) continue;
                 var label = dev.Codename ?? dev.Kind.ToString();
-                await using var session = await DeviceSession.OpenAsync(route);
+                await using var session = await DeviceSession.OpenAsync(route, CliUse);
                 if (session is null) continue;
                 var ok = await session.ApplyPerKeyColorAsync(r, g, b);
                 Console.WriteLine($"{label}: per-key #{hex} → {(ok ? "applied (holding 8s)" : "no 0x8081")}");
@@ -194,7 +194,7 @@ static partial class Commands
                 var route = DeviceRoute.DeviceRouteFor(inv, dev.Slot);
                 if (route is null) continue;
                 var label = dev.Codename ?? dev.Kind.ToString();
-                await using var session = await DeviceSession.OpenAsync(route);
+                await using var session = await DeviceSession.OpenAsync(route, CliUse);
                 if (session is null) continue;
                 var ok = await session.ApplyEffectAsync(idx, pars, persistence);
                 Console.WriteLine($"{label}: effect {idx} [{Convert.ToHexString(pars)}] persist={persistence} → {(ok ? "applied (host mode, holding 12s)" : "no 0x8071")}");

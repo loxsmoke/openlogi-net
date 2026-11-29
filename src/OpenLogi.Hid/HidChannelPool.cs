@@ -44,28 +44,34 @@ public sealed class HidChannelPool
     /// Lease the shared channel for <paramref name="node"/>, opening it if nobody holds
     /// it yet. Throws if the node cannot be opened or carries no HID++.
     /// </summary>
-    public async Task<ChannelLease> AcquireAsync(IHidNode node)
+    /// <param name="node">The HID node to lease.</param>
+    /// <param name="use">Who is leasing and why — shown by the channel's diagnostics for as long as the lease is held.</param>
+    public async Task<ChannelLease> AcquireAsync(IHidNode node, ChannelUse use)
     {
         lock (_gate)
-            if (_entries.TryGetValue(node.DevicePath, out var live)) return live.AddLease();
+            if (_entries.TryGetValue(node.DevicePath, out var live)) return live.AddLease(use);
 
         // One open at a time, so two first users of a node can't both open it.
         await _openGate.WaitAsync().ConfigureAwait(false);
         try
         {
             lock (_gate)
-                if (_entries.TryGetValue(node.DevicePath, out var raced)) return raced.AddLease();
+                if (_entries.TryGetValue(node.DevicePath, out var raced)) return raced.AddLease(use);
 
             var channel = await HidppChannel.FromRawChannelAsync(node.Open(), _deadReadThreshold).ConfigureAwait(false);
             var entry = new Entry(this, node.DevicePath, channel);
             // Raised from inside the channel's read loop: retire on another thread,
             // since closing the channel waits for that loop to end.
             channel.ReadsDead += () => _ = Task.Run(() => RetireAsync(entry, "reads dead"));
+            ChannelLease lease;
             lock (_gate)
             {
                 _entries[node.DevicePath] = entry;
-                return entry.AddLease();
+                lease = entry.AddLease(use);
             }
+            // The one place the full path is logged: #n ties later lines to this handle.
+            DiagnosticLog.Debug("pool", $"opened {channel.Diagnostics.Describe()} — {node.DevicePath}");
+            return lease;
         }
         finally { _openGate.Release(); }
     }
@@ -102,8 +108,9 @@ public sealed class HidChannelPool
                 _entries.Remove(entry.DevicePath);
             holders = [.. entry.Leases];
         }
+        entry.Channel.Diagnostics.MarkRetired(reason);
         DiagnosticLog.Info("pool",
-            $"{entry.Channel.VendorId:x4}:{entry.Channel.ProductId:x4}: channel retired ({reason}), {holders.Length} holder(s) notified");
+            $"{entry.Channel.Diagnostics.Describe()}: channel retired, {holders.Length} holder(s) notified");
         // Close first, so a holder that reopens from its handler never races the dead handle.
         await CloseAsync(entry.Channel).ConfigureAwait(false);
         foreach (var lease in holders) lease.RaiseFaulted();
@@ -114,6 +121,7 @@ public sealed class HidChannelPool
         lock (_gate)
         {
             entry.Leases.Remove(lease);
+            entry.Channel.Diagnostics.RemoveUse(lease.Use);
             // Still in use, or already closed by RetireAsync.
             if (entry.Leases.Count > 0 || entry.Retired) return;
             entry.Retired = true;
@@ -121,6 +129,7 @@ public sealed class HidChannelPool
                 _entries.Remove(entry.DevicePath);
         }
         // The last lease went: nobody is left to use the handle.
+        entry.Channel.Diagnostics.MarkRetired("last user released it");
         await CloseAsync(entry.Channel).ConfigureAwait(false);
     }
 
@@ -138,10 +147,11 @@ public sealed class HidChannelPool
         public bool Retired { get; set; }
 
         /// <summary>Caller holds the pool gate.</summary>
-        public ChannelLease AddLease()
+        public ChannelLease AddLease(ChannelUse use)
         {
-            var lease = new ChannelLease(channel, l => pool.ReleaseAsync(this, l));
+            var lease = new ChannelLease(channel, use, l => pool.ReleaseAsync(this, l));
             Leases.Add(lease);
+            channel.Diagnostics.AddUse(use);
             return lease;
         }
     }
@@ -156,14 +166,29 @@ public sealed class ChannelLease : IAsyncDisposable
     private readonly Func<ChannelLease, ValueTask> _release;
     private int _released;
     private int _faulted;
+    private ChannelUse _use;
 
-    internal ChannelLease(HidppChannel channel, Func<ChannelLease, ValueTask> release)
+    internal ChannelLease(HidppChannel channel, ChannelUse use, Func<ChannelLease, ValueTask> release)
     {
         Channel = channel;
+        _use = use;
         _release = release;
     }
 
     public HidppChannel Channel { get; }
+
+    /// <summary>Who holds this lease and why, as the channel's diagnostics show it.</summary>
+    public ChannelUse Use => _use;
+
+    /// <summary>
+    /// Change what this lease says it is for — an interface probe that won becomes the
+    /// session it was probing for.
+    /// </summary>
+    public void SetUse(ChannelUse use)
+    {
+        var old = Interlocked.Exchange(ref _use, use);
+        Channel.Diagnostics.ReplaceUse(old, use);
+    }
 
     /// <summary>Whether the channel was closed under this lease (see <see cref="Faulted"/>).</summary>
     public bool IsFaulted => Volatile.Read(ref _faulted) != 0;

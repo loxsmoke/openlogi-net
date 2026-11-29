@@ -13,6 +13,20 @@ public interface IRawHidChannel
     /// <summary>Product ID of the connected HID device.</summary>
     ushort ProductId { get; }
 
+    /// <summary>
+    /// Which OS node this is, for diagnostics: enough to tell sibling collections of
+    /// one device apart (e.g. <c>046d:c547 mi_02&amp;col01 short-only (receiver control)</c>).
+    /// Built once, not per call, by implementations that have more than the ids.
+    /// </summary>
+    string NodeDescription => $"{VendorId:x4}:{ProductId:x4}";
+
+    /// <summary>
+    /// Hands the raw channel the diagnostics of the <see cref="HidppChannel"/> that owns
+    /// it, so a debugger stopped inside the raw read can show which device and which
+    /// users the failing handle belongs to. Optional.
+    /// </summary>
+    void AttachDiagnostics(ChannelDiagnostics diagnostics) { }
+
     /// <summary>Write a raw report; returns the number of bytes written.</summary>
     Task<int> WriteReportAsync(ReadOnlyMemory<byte> src);
 
@@ -35,7 +49,4 @@ public interface IRawHidChannel
     /// <c>null</c> and the report descriptor will be parsed instead.
     /// </summary>
     (bool SupportsShort, bool SupportsLong)? SupportsShortLongHidpp();
-
-    /// <summary>Retrieve the raw HID report descriptor into <paramref name="buf"/>; returns its size.</summary>
-    Task<int> GetReportDescriptorAsync(Memory<byte> buf);
 }

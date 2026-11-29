@@ -4,6 +4,7 @@ using OpenLogi.Core;
 using OpenLogi.Core.DeviceInfo;
 using OpenLogi.Core.Logging;
 using OpenLogi.Hid;
+using OpenLogi.HidPP.Channel;
 using OpenLogi.Core.Localization;
 
 namespace OpenLogi.App.ViewModels;
@@ -407,7 +408,8 @@ public partial class MainWindowViewModel
                 if (_keepaliveKey != key || _keepaliveSession is null)
                 {
                     await ReleaseKeepaliveSessionAsync();
-                    var opened = await DeviceSession.OpenAsync(route);
+                    var opened = await DeviceSession.OpenAsync(route,
+                        new ChannelUse(ChannelPurpose.LightingKeepalive, target.Name, target.Device.Kind));
                     if (opened is null) return; // asleep/unreachable — retry next tick
                     // A stale handle (sleep/resume, dongle re-plug) fails every read while
                     // the session's lighting writes merely return false — indistinguishable

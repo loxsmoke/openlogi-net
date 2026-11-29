@@ -8,6 +8,9 @@ using OpenLogi.HidPP.Device;
 /// <summary>Read-only inspection commands: device lists, feature dumps, asset lookups.</summary>
 static partial class Commands
 {
+    // Every handle a command opens says so in the channel diagnostics.
+    private static readonly ChannelUse CliUse = new(ChannelPurpose.Cli);
+
     public static async Task ListAsync()
     {
         IReadOnlyList<DeviceInventory> inventories;
@@ -66,7 +69,7 @@ static partial class Commands
         {
             Console.WriteLine($"{hid.GetFriendlyName()} ({hid.VendorID:x4}:{hid.ProductID:x4})");
             HidppChannel channel;
-            try { channel = await HidppChannel.FromRawChannelAsync(WindowsRawHidChannel.Open(hid)); }
+            try { channel = await HidppChannel.FromRawChannelAsync(WindowsRawHidChannel.Open(hid), use: CliUse); }
             catch (Exception e) { Console.WriteLine($"  cannot open: {e.Message}"); continue; }
 
             await using (channel)
@@ -93,7 +96,7 @@ static partial class Commands
         {
             Console.WriteLine($"{hid.GetFriendlyName()} ({hid.VendorID:x4}:{hid.ProductID:x4})");
             HidppChannel channel;
-            try { channel = await HidppChannel.FromRawChannelAsync(WindowsRawHidChannel.Open(hid)); }
+            try { channel = await HidppChannel.FromRawChannelAsync(WindowsRawHidChannel.Open(hid), use: CliUse); }
             catch (Exception e) { Console.WriteLine($"  cannot open: {e.Message}"); continue; }
 
             await using (channel)
@@ -180,7 +183,7 @@ static partial class Commands
                 var route = DeviceRoute.DeviceRouteFor(inv, dev.Slot);
                 if (route is null) continue;
                 var label = dev.Codename ?? dev.Kind.ToString();
-                await using var session = await DeviceSession.OpenAsync(route);
+                await using var session = await DeviceSession.OpenAsync(route, CliUse);
                 if (session is null) continue;
                 var hosts = await session.ReadHostsAsync();
                 if (hosts is not { } h) { Console.WriteLine($"{label}: no host-switching feature"); continue; }
@@ -205,7 +208,7 @@ static partial class Commands
                 var route = DeviceRoute.DeviceRouteFor(inv, dev.Slot);
                 if (route is null) continue;
                 var label = dev.Codename ?? dev.Kind.ToString();
-                await using var session = await DeviceSession.OpenAsync(route);
+                await using var session = await DeviceSession.OpenAsync(route, CliUse);
                 if (session is null) continue;
 
                 if (await session.ReadBrightnessAsync() is { } b)

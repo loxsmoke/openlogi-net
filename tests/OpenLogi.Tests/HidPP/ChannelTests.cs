@@ -291,7 +291,6 @@ public class QuietCloseChannelTests
             return 0;
         }
         public (bool SupportsShort, bool SupportsLong)? SupportsShortLongHidpp() => (true, true);
-        public Task<int> GetReportDescriptorAsync(Memory<byte> buf) => throw new NotSupportedException();
     }
 
     [Fact]

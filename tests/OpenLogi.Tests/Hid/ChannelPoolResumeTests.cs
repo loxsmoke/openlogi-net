@@ -17,6 +17,7 @@ namespace OpenLogi.Tests.Hid;
 /// </summary>
 public class ChannelPoolResumeTests
 {
+    private static readonly ChannelUse TestUse = new(ChannelPurpose.DevicePage);
     private const ushort LightspeedPid = 0xc547; // G915 dongle
     private const ushort MousePid = 0xb034;      // a direct (Bluetooth) mouse
 
@@ -126,8 +127,8 @@ public class ChannelPoolResumeTests
         var node = DirectMouse();
         var pool = new HidChannelPool(new FakeHidWorld(node));
 
-        var first = await pool.AcquireAsync(node);
-        var second = await pool.AcquireAsync(node);
+        var first = await pool.AcquireAsync(node, TestUse);
+        var second = await pool.AcquireAsync(node, TestUse);
 
         Assert.Same(first.Channel, second.Channel);
         var handle = Assert.Single(node.Handles);
@@ -148,9 +149,9 @@ public class ChannelPoolResumeTests
         var world = new FakeHidWorld(mouse, receiver);
         var pool = new HidChannelPool(world);
         var faults = 0;
-        var mouseLease = await pool.AcquireAsync(mouse);
-        var receiverLeaseA = await pool.AcquireAsync(receiver);
-        var receiverLeaseB = await pool.AcquireAsync(receiver);
+        var mouseLease = await pool.AcquireAsync(mouse, TestUse);
+        var receiverLeaseA = await pool.AcquireAsync(receiver, TestUse);
+        var receiverLeaseB = await pool.AcquireAsync(receiver, TestUse);
         foreach (var lease in new[] { mouseLease, receiverLeaseA, receiverLeaseB })
             lease.Faulted += () => Interlocked.Increment(ref faults);
 
@@ -162,7 +163,7 @@ public class ChannelPoolResumeTests
         Assert.All([mouseLease, receiverLeaseA, receiverLeaseB], l => Assert.True(l.IsFaulted));
 
         // A reopen gets a new, working handle — not the dead one.
-        await using var fresh = await pool.AcquireAsync(mouse);
+        await using var fresh = await pool.AcquireAsync(mouse, TestUse);
         Assert.Equal(2, mouse.Handles.Count);
         Assert.NotSame(mouseLease.Channel, fresh.Channel);
         Assert.False(mouse.Handles[1].Disposed);
@@ -176,7 +177,7 @@ public class ChannelPoolResumeTests
         var node = DirectMouse();
         var world = new FakeHidWorld(node);
         var pool = new HidChannelPool(world, DeadThreshold);
-        var lease = await pool.AcquireAsync(node);
+        var lease = await pool.AcquireAsync(node, TestUse);
         var faulted = false;
         lease.Faulted += () => Volatile.Write(ref faulted, true);
 
@@ -199,7 +200,7 @@ public class ChannelPoolResumeTests
         var world = new FakeHidWorld(node);
         var pool = new HidChannelPool(world, DeadThreshold);
         var route = new DeviceRoute.Direct(0x046d, MousePid);
-        var session = await DeviceSession.OpenAsync(route, pool);
+        var session = await DeviceSession.OpenAsync(route, TestUse, pool);
         Assert.NotNull(session);
         var faulted = false;
         session.Faulted += () => Volatile.Write(ref faulted, true);
@@ -210,7 +211,7 @@ public class ChannelPoolResumeTests
         Assert.Equal(0, world.StaleHandlesStillOpen());
         await session.DisposeAsync(); // what an owner does on Faulted; harmless after the pool closed it
 
-        await using var reopened = await DeviceSession.OpenAsync(route, pool);
+        await using var reopened = await DeviceSession.OpenAsync(route, TestUse, pool);
         Assert.NotNull(reopened);
         Assert.Equal(2, node.Handles.Count);
         Assert.False(node.Handles[1].Disposed);
@@ -225,12 +226,63 @@ public class ChannelPoolResumeTests
         await watcher.RefreshAsync();
         Assert.Single(receiver.Handles);
 
-        var session = await DeviceSession.OpenAsync(new DeviceRoute.Lightspeed("ls-046dc547", 1), pool);
+        var session = await DeviceSession.OpenAsync(new DeviceRoute.Lightspeed("ls-046dc547", 1), TestUse, pool);
 
         Assert.NotNull(session);
         var handle = Assert.Single(receiver.Handles); // no second handle on the receiver node
         await session.DisposeAsync();
         Assert.False(handle.Disposed); // the watcher still needs it
+    }
+
+    [Fact]
+    public async Task SharedHandleListsEveryUserAndDropsThemAsTheyLeave()
+    {
+        var receiver = LightspeedReceiver();
+        var pool = new HidChannelPool(new FakeHidWorld(receiver));
+        await using var watcher = new ReceiverConnectionWatcher(pool: pool);
+        await watcher.RefreshAsync();
+
+        var session = await DeviceSession.OpenAsync(new DeviceRoute.Lightspeed("ls-046dc547", 1),
+            new ChannelUse(ChannelPurpose.LightingKeepalive, "G915", OpenLogi.Core.DeviceInfo.DeviceKind.Keyboard), pool);
+        Assert.NotNull(session);
+
+        // A peek at the shared channel through one more lease.
+        await using var peek = await pool.AcquireAsync(receiver, new ChannelUse(ChannelPurpose.Cli));
+        var diagnostics = peek.Channel.Diagnostics;
+
+        // The winning interface probe became the session's own purpose, slot from the route.
+        Assert.Equal(
+            [
+                new ChannelUse(ChannelPurpose.ReceiverWatch),
+                new ChannelUse(ChannelPurpose.LightingKeepalive, "G915", OpenLogi.Core.DeviceInfo.DeviceKind.Keyboard, 1),
+                new ChannelUse(ChannelPurpose.Cli),
+            ],
+            diagnostics.Uses);
+        Assert.StartsWith("G915 (Keyboard) slot 1 · 046d:c547 · #", diagnostics.Describe());
+        Assert.EndsWith("used by: receiver watch, lighting keepalive, CLI command", diagnostics.Describe());
+
+        await session.DisposeAsync();
+        Assert.DoesNotContain(diagnostics.Uses, u => u.Purpose == ChannelPurpose.LightingKeepalive);
+        Assert.False(diagnostics.IsRetired);
+    }
+
+    [Fact]
+    public async Task ARetiredHandleSaysWhyAndWhoseItWas()
+    {
+        var node = DirectMouse();
+        var world = new FakeHidWorld(node);
+        var pool = new HidChannelPool(world);
+        var lease = await pool.AcquireAsync(node,
+            new ChannelUse(ChannelPurpose.Capture, "MX Anywhere 3S", OpenLogi.Core.DeviceInfo.DeviceKind.Mouse));
+        var diagnostics = lease.Channel.Diagnostics;
+
+        world.Hibernate();
+        await pool.InvalidateAllAsync();
+        await lease.DisposeAsync();
+
+        Assert.True(diagnostics.IsRetired);
+        Assert.Contains("EXPIRED", diagnostics.Describe());
+        Assert.EndsWith("(invalidated) · was: button/gesture capture", diagnostics.Describe());
     }
 
     [Fact]
@@ -261,8 +313,8 @@ public class ChannelPoolResumeTests
         var pool = new HidChannelPool(world);
         await using var watcher = new ReceiverConnectionWatcher(pool: pool);
         await watcher.RefreshAsync();
-        var keyboard = await DeviceSession.OpenAsync(new DeviceRoute.Lightspeed("ls-046dc547", 1), pool);
-        var pointer = await DeviceSession.OpenAsync(new DeviceRoute.Direct(0x046d, MousePid), pool);
+        var keyboard = await DeviceSession.OpenAsync(new DeviceRoute.Lightspeed("ls-046dc547", 1), TestUse, pool);
+        var pointer = await DeviceSession.OpenAsync(new DeviceRoute.Direct(0x046d, MousePid), TestUse, pool);
         Assert.NotNull(keyboard);
         Assert.NotNull(pointer);
         var faults = 0;
@@ -278,7 +330,7 @@ public class ChannelPoolResumeTests
         await WaitForAsync(() => receiver.Handles.Count == 2, "the watcher to rebind");
         await keyboard.DisposeAsync();
         await pointer.DisposeAsync();
-        await using var keyboardAgain = await DeviceSession.OpenAsync(new DeviceRoute.Lightspeed("ls-046dc547", 1), pool);
+        await using var keyboardAgain = await DeviceSession.OpenAsync(new DeviceRoute.Lightspeed("ls-046dc547", 1), TestUse, pool);
         Assert.NotNull(keyboardAgain);
         Assert.Equal(2, receiver.Handles.Count); // shares the watcher's fresh handle
     }

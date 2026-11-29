@@ -12,7 +12,7 @@ static partial class Commands
                 var route = DeviceRoute.DeviceRouteFor(inv, dev.Slot);
                 if (route is null) continue;
                 var label = dev.Codename ?? dev.Kind.ToString();
-                await using var session = await DeviceSession.OpenAsync(route);
+                await using var session = await DeviceSession.OpenAsync(route, CliUse);
                 if (session is null) continue;
                 if (await session.ReadProfilesAsync() is not { } p) continue;
                 Console.WriteLine($"{label}: {p.Info.ProfileCount} onboard profiles (current {p.Current}), " +
@@ -36,7 +36,7 @@ static partial class Commands
                 var route = DeviceRoute.DeviceRouteFor(inv, dev.Slot);
                 if (route is null) continue;
                 var label = dev.Codename ?? dev.Kind.ToString();
-                await using var session = await DeviceSession.OpenAsync(route);
+                await using var session = await DeviceSession.OpenAsync(route, CliUse);
                 if (session is null) { Console.WriteLine($"{label}: unreachable (link parked/asleep — keep tapping keys and retry)"); continue; }
                 var ok = await session.SetOnboardModeAsync(host);
                 Console.WriteLine($"{label}: {(ok ? $"set {(host ? "host" : "onboard")} mode" : "no onboard-profiles feature or the switch was refused")}");
@@ -51,7 +51,7 @@ static partial class Commands
             {
                 var route = DeviceRoute.DeviceRouteFor(inv, dev.Slot);
                 if (route is null) continue;
-                await using var session = await DeviceSession.OpenAsync(route);
+                await using var session = await DeviceSession.OpenAsync(route, CliUse);
                 if (session is null) continue;
                 var data = new byte[256];
                 var got = 0;
@@ -80,7 +80,7 @@ static partial class Commands
             {
                 var route = DeviceRoute.DeviceRouteFor(inv, dev.Slot);
                 if (route is null) continue;
-                await using var session = await DeviceSession.OpenAsync(route);
+                await using var session = await DeviceSession.OpenAsync(route, CliUse);
                 if (session is null) continue;
                 var data = await session.ReadFullSectorAsync(sectorId, 255);
                 if (data is null) continue;
@@ -101,7 +101,7 @@ static partial class Commands
             {
                 var route = DeviceRoute.DeviceRouteFor(inv, dev.Slot);
                 if (route is null) continue;
-                await using var session = await DeviceSession.OpenAsync(route);
+                await using var session = await DeviceSession.OpenAsync(route, CliUse);
                 if (session is null) continue;
                 var before = await session.ReadFullSectorAsync(sectorId, 255);
                 if (before is null) continue;
@@ -120,7 +120,7 @@ static partial class Commands
             {
                 var route = DeviceRoute.DeviceRouteFor(inv, dev.Slot);
                 if (route is null) continue;
-                await using var session = await DeviceSession.OpenAsync(route);
+                await using var session = await DeviceSession.OpenAsync(route, CliUse);
                 if (session is null) continue;
                 var data = await session.ReadFullSectorAsync(src, 255);
                 if (data is null) continue;
@@ -138,7 +138,7 @@ static partial class Commands
             {
                 var route = DeviceRoute.DeviceRouteFor(inv, dev.Slot);
                 if (route is null) continue;
-                await using var session = await DeviceSession.OpenAsync(route);
+                await using var session = await DeviceSession.OpenAsync(route, CliUse);
                 if (session is null) continue;
                 var data = await session.ReadFullSectorAsync(sector, 255);
                 if (data is null) continue;

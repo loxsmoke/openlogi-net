@@ -2,6 +2,7 @@ using OpenLogi.Core.Config;
 using OpenLogi.Core.DeviceInfo;
 using OpenLogi.Core.Logging;
 using OpenLogi.Hid;
+using OpenLogi.HidPP.Channel;
 
 namespace OpenLogi.App.ViewModels;
 
@@ -106,7 +107,8 @@ public partial class MainWindowViewModel
         if (mouse.Route is not { } route) return true;
         try
         {
-            var session = await DeviceSession.OpenAsync(route);
+            var session = await DeviceSession.OpenAsync(route,
+                new ChannelUse(ChannelPurpose.Capture, mouse.Name, mouse.Device.Kind));
             if (session is null) return false;
             // A stale handle (BLE link dropped and came back without a PnP node change,
             // LIVE-OBSERVED 2026-10-15: node present, fresh open fine, this handle failing

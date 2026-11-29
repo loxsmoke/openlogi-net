@@ -134,7 +134,7 @@ public sealed class ReceiverConnectionWatcher : IAsyncDisposable
             // Leased from the pool: a session routed through this receiver shares the
             // same channel instead of opening a second handle on the node.
             ChannelLease lease;
-            try { lease = await _pool.AcquireAsync(hid).ConfigureAwait(false); }
+            try { lease = await _pool.AcquireAsync(hid, new ChannelUse(ChannelPurpose.ReceiverWatch)).ConfigureAwait(false); }
             catch { continue; }
             var channel = lease.Channel;
 
@@ -153,7 +153,7 @@ public sealed class ReceiverConnectionWatcher : IAsyncDisposable
             {
                 if (sibling.VendorId != hid.VendorId || sibling.ProductId != hid.ProductId) continue;
                 if (sibling is not { SupportsShort: false, SupportsLong: true }) continue;
-                try { deviceLease = await _pool.AcquireAsync(sibling).ConfigureAwait(false); }
+                try { deviceLease = await _pool.AcquireAsync(sibling, new ChannelUse(ChannelPurpose.ReceiverWakeHold)).ConfigureAwait(false); }
                 catch { /* wake-hold falls back to the control channel */ }
                 break;
             }

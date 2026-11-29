@@ -1,6 +1,7 @@
 using OpenLogi.Core.DeviceInfo;
 using OpenLogi.Core.Logging;
 using OpenLogi.Hid;
+using OpenLogi.HidPP.Channel;
 
 namespace OpenLogi.App.ViewModels;
 
@@ -28,7 +29,11 @@ public partial class MainWindowViewModel
         DeviceSession? session = null;
         for (var attempt = 0; attempt < attempts; attempt++)
         {
-            try { session = await DeviceSession.OpenAsync(route); }
+            try
+            {
+                session = await DeviceSession.OpenAsync(route,
+                    new ChannelUse(ChannelPurpose.DevicePage, device.Name, device.Device.Kind));
+            }
             catch { session = null; }
 
             // The user navigated away while we were opening — discard and bail.

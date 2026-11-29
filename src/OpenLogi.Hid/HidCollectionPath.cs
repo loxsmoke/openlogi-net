@@ -35,6 +35,21 @@ internal static partial class HidCollectionPath
         return $"{hardwareKey}#{parts[2][..lastSegment]}".ToLowerInvariant();
     }
 
+    /// <summary>
+    /// The interface/collection part of a device path, so a composite device's nodes
+    /// can be told apart in logs:
+    /// <c>\\?\hid#vid_046d&amp;pid_c547&amp;mi_01&amp;col02#8&amp;2de4…#{guid}</c> → <c>mi_01&amp;col02</c>.
+    /// Empty when the path has neither token.
+    /// </summary>
+    public static string InterfaceDetail(string devicePath)
+    {
+        var parts = devicePath.Split('#');
+        if (parts.Length < 2) return "";
+        return string.Join("&", parts[1].Split('&')
+            .Where(s => s.StartsWith("mi_", StringComparison.OrdinalIgnoreCase)
+                     || s.StartsWith("col", StringComparison.OrdinalIgnoreCase)));
+    }
+
     /// <summary>Whether two device paths are different collections of the same interface.</summary>
     public static bool AreSiblings(string a, string b) =>
         !string.Equals(a, b, StringComparison.OrdinalIgnoreCase)

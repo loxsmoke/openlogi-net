@@ -84,9 +84,6 @@ public sealed class MockRawHidChannel : IRawHidChannel, IDisposable
 
     public void Dispose() => Disposed = true;
 
-    public Task<int> GetReportDescriptorAsync(Memory<byte> buf) =>
-        throw new InvalidOperationException("mock declares HID++ support");
-
     // ── Test handle ──────────────────────────────────────────────────────────
 
     public void QueueResponse(HidppMessage msg)

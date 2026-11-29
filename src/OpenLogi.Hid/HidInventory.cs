@@ -28,6 +28,9 @@ public static class HidInventory
     /// </summary>
     public delegate Task PostProbeHook(PairedDevice device, HidppChannel channel, HidppDevice hidpp);
 
+    // The sweep's handles are its own (not pooled) and close when the node is done.
+    private static readonly ChannelUse SweepUse = new(ChannelPurpose.InventorySweep);
+
     /// <summary>
     /// Enumerate all receivers (with their paired devices) and directly-attached HID++
     /// devices. <paramref name="nodeSource"/> defaults to the local machine; tests pass a
@@ -87,7 +90,7 @@ public static class HidInventory
         HidppChannel channel;
         try
         {
-            channel = await HidppChannel.FromRawChannelAsync(hidNode.Open()).ConfigureAwait(false);
+            channel = await HidppChannel.FromRawChannelAsync(hidNode.Open(), use: SweepUse).ConfigureAwait(false);
         }
         catch (Exception ex)
         {
@@ -238,7 +241,7 @@ public static class HidInventory
         HidppChannel? deviceChannel = null;
         if (deviceInterface is not null)
         {
-            try { deviceChannel = await HidppChannel.FromRawChannelAsync(deviceInterface.Open()).ConfigureAwait(false); }
+            try { deviceChannel = await HidppChannel.FromRawChannelAsync(deviceInterface.Open(), use: SweepUse).ConfigureAwait(false); }
             catch (Exception ex) { DiagnosticLog.Warn("sweep", $"device interface open failed: {ex.Message} — probing on the control interface"); }
         }
         var probeChannel = deviceChannel ?? channel;
@@ -284,7 +287,7 @@ public static class HidInventory
         HidppChannel? deviceChannel = null;
         if (deviceInterface is not null)
         {
-            try { deviceChannel = await HidppChannel.FromRawChannelAsync(deviceInterface.Open()).ConfigureAwait(false); }
+            try { deviceChannel = await HidppChannel.FromRawChannelAsync(deviceInterface.Open(), use: SweepUse).ConfigureAwait(false); }
             catch (Exception ex) { DiagnosticLog.Warn("sweep", $"device interface open failed: {ex.Message} — probing on the control interface"); }
         }
         var probeChannel = deviceChannel ?? channel;
@@ -348,6 +351,8 @@ public static class HidInventory
         catch { return null; }
 
         var paired = await ProbeOnDeviceAsync(device, DeviceRoute.DirectDeviceIndex, DeviceKind.Unknown, online: true, wpid: null, codename: null).ConfigureAwait(false);
+        if (paired.Codename is not null)
+            channel.Diagnostics.ReplaceUse(SweepUse, SweepUse with { DeviceName = paired.Codename, Kind = paired.Kind });
         return new DeviceInventory
         {
             // The "receiver" stands in for the direct node (no UID → Direct route).
@@ -442,6 +447,9 @@ public static class HidInventory
             return new PairedDevice { Slot = slot, Codename = codename, Wpid = wpid, Kind = kind, Online = online, ProbeIncomplete = true };
         }
         var result = await ProbeOnDeviceAsync(device, slot, kind, online, wpid, codename).ConfigureAwait(false);
+        // The probe just learned who is behind the slot: name it on the handle too.
+        if (result.Codename is not null)
+            channel.Diagnostics.AddUse(SweepUse with { DeviceName = result.Codename, Kind = result.Kind, Slot = slot });
         if (postProbe is not null)
         {
             try { await postProbe(result, channel, device).ConfigureAwait(false); }
@@ -591,20 +599,8 @@ public static class HidInventory
     private static string NodeTag(IHidNode device)
     {
         var tag = $"node {device.VendorId:x4}:{device.ProductId:x4}";
-        try
-        {
-            // \\?\hid#vid_046d&pid_c547&mi_01&col02#8&2de4…#{guid} → "mi_01&col02"
-            var hw = device.DevicePath.Split('#');
-            if (hw.Length > 1)
-            {
-                var detail = string.Join("&", hw[1].Split('&')
-                    .Where(s => s.StartsWith("mi_", StringComparison.OrdinalIgnoreCase)
-                             || s.StartsWith("col", StringComparison.OrdinalIgnoreCase)));
-                if (detail.Length > 0) tag += $" [{detail}]";
-            }
-        }
-        catch { /* path shape unexpected — plain tag is fine */ }
-        return tag;
+        var detail = HidCollectionPath.InterfaceDetail(device.DevicePath);
+        return detail.Length > 0 ? $"{tag} [{detail}]" : tag;
     }
 
     // ── Mapping helpers ──────────────────────────────────────────────────────

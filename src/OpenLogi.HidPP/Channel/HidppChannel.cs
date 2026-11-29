@@ -7,6 +7,7 @@ namespace OpenLogi.HidPP.Channel;
 /// previously sent requests by predicate. Ported from Rust
 /// <c>channel::HidppChannel</c>; the Rust read thread becomes an async read loop.
 /// </summary>
+[System.Diagnostics.DebuggerDisplay("{Diagnostics.Describe(),nq}")]
 public sealed class HidppChannel : IAsyncDisposable
 {
     /// <summary>Default time budget for <see cref="SendAsync"/> (write + response wait).</summary>
@@ -39,6 +40,9 @@ public sealed class HidppChannel : IAsyncDisposable
     public ushort VendorId { get; }
     public ushort ProductId { get; }
 
+    /// <summary>Which handle this is, who uses it and why — for the log and the debugger.</summary>
+    public ChannelDiagnostics Diagnostics { get; }
+
     private readonly IRawHidChannel _raw;
     private readonly object _swLock = new();
     private bool _rotateSwId;
@@ -56,9 +60,12 @@ public sealed class HidppChannel : IAsyncDisposable
     private readonly Task _readLoop;
     private readonly TimeSpan _deadReadThreshold;
 
-    private HidppChannel(IRawHidChannel raw, bool supportsShort, bool supportsLong, TimeSpan deadReadThreshold)
+    private HidppChannel(IRawHidChannel raw, bool supportsShort, bool supportsLong, TimeSpan deadReadThreshold, ChannelUse? use)
     {
         _raw = raw;
+        Diagnostics = new ChannelDiagnostics(raw.NodeDescription);
+        if (use is not null) Diagnostics.AddUse(use);
+        raw.AttachDiagnostics(Diagnostics);
         SupportsShort = supportsShort;
         SupportsLong = supportsLong;
         VendorId = raw.VendorId;
@@ -74,7 +81,12 @@ public sealed class HidppChannel : IAsyncDisposable
     /// </summary>
     /// <param name="raw">The HID collection to own.</param>
     /// <param name="deadReadThreshold">Override of <see cref="DefaultDeadReadThreshold"/> (tests).</param>
-    public static Task<HidppChannel> FromRawChannelAsync(IRawHidChannel raw, TimeSpan? deadReadThreshold = null)
+    /// <param name="use">
+    /// Who opens the channel and why, when the opener is its only user (the inventory
+    /// sweep, a CLI command). Pooled channels get their users from the leases instead.
+    /// </param>
+    public static Task<HidppChannel> FromRawChannelAsync(
+        IRawHidChannel raw, TimeSpan? deadReadThreshold = null, ChannelUse? use = null)
     {
         var support = raw.SupportsShortLongHidpp();
         if (support is null || (!support.Value.SupportsShort && !support.Value.SupportsLong))
@@ -86,7 +98,7 @@ public sealed class HidppChannel : IAsyncDisposable
                 : new ChannelException(ChannelErrorKind.HidppNotSupported);
         }
         return Task.FromResult(new HidppChannel(raw, support.Value.SupportsShort, support.Value.SupportsLong,
-            deadReadThreshold ?? DefaultDeadReadThreshold));
+            deadReadThreshold ?? DefaultDeadReadThreshold, use));
     }
 
     // ── Software id ──────────────────────────────────────────────────────────
@@ -213,7 +225,8 @@ public sealed class HidppChannel : IAsyncDisposable
         }
         catch (Exception e)
         {
-            throw new ChannelException(ChannelErrorKind.Implementation, "raw write failed", e);
+            throw new ChannelException(ChannelErrorKind.Implementation,
+                $"raw write failed on {Diagnostics.Describe()} — {ChannelDiagnostics.DescribeException(e)}", e);
         }
     }
 
@@ -302,6 +315,7 @@ public sealed class HidppChannel : IAsyncDisposable
             try
             {
                 len = await _raw.ReadReportAsync(buf, ct).ConfigureAwait(false);
+                if (len > 0) Diagnostics.OnRead();
                 if (backoff != TimeSpan.Zero)
                 {
                     backoff = TimeSpan.Zero;
@@ -326,7 +340,11 @@ public sealed class HidppChannel : IAsyncDisposable
                 {
                     backoff = InitialReadFailureBackoff;
                     failingSince = DateTime.UtcNow;
-                    Log(firstBurst, $"read failed ({e.Message}) — retrying with backoff");
+                    // A raw channel may already have wrapped the failure with this
+                    // channel's description (for the debugger); log the cause, not the wrapper.
+                    var cause = e is ChannelException { InnerException: { } inner } ? inner : e;
+                    Log(firstBurst,
+                        $"read failed ({Diagnostics.DescribeReads()}) — {ChannelDiagnostics.DescribeException(cause)} — retrying with backoff");
                 }
                 else if (backoff < MaxReadFailureBackoff)
                 {
@@ -376,8 +394,8 @@ public sealed class HidppChannel : IAsyncDisposable
     /// </summary>
     private void Log(bool firstBurst, string text)
     {
-        if (firstBurst) DiagnosticLog.Info("channel", $"{VendorId:x4}:{ProductId:x4}: {text}");
-        else DiagnosticLog.Debug("channel", $"{VendorId:x4}:{ProductId:x4}: {text}");
+        if (firstBurst) DiagnosticLog.Info("channel", $"{Diagnostics.Describe()}: {text}");
+        else DiagnosticLog.Debug("channel", $"{Diagnostics.Describe()}: {text}");
     }
 
     private int _disposed;
@@ -389,6 +407,7 @@ public sealed class HidppChannel : IAsyncDisposable
         // source throws — which once killed the capture re-activation mid-way and left
         // every diverted button dead (2026-11-12).
         if (Interlocked.Exchange(ref _disposed, 1) != 0) return;
+        Diagnostics.MarkRetired("closed"); // keeps an earlier, more specific reason
         await _cts.CancelAsync().ConfigureAwait(false);
         try { await _readLoop.ConfigureAwait(false); }
         catch (OperationCanceledException) { /* expected */ }

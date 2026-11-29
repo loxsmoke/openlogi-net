@@ -68,10 +68,18 @@ public sealed partial class DeviceSession : IAsyncDisposable
     /// control interface.
     /// </summary>
     /// <param name="route">The device to reach.</param>
+    /// <param name="use">
+    /// What the session is for and which device it serves, for the channel diagnostics.
+    /// The slot is filled in from <paramref name="route"/>.
+    /// </param>
     /// <param name="pool">The channel pool to lease from; defaults to <see cref="HidChannelPool.Shared"/>.</param>
-    public static async Task<DeviceSession?> OpenAsync(DeviceRoute route, HidChannelPool? pool = null)
+    public static async Task<DeviceSession?> OpenAsync(DeviceRoute route, ChannelUse use, HidChannelPool? pool = null)
     {
         pool ??= HidChannelPool.Shared;
+        use = use with { Slot = route is DeviceRoute.Direct ? null : route.DeviceIndex() };
+        // Every candidate interface is leased while it is tried; only the winner keeps
+        // the session's own purpose.
+        var probeUse = use with { Purpose = ChannelPurpose.InterfaceProbe };
         DeviceSession? best = null;
         var bestScore = -1;
 
@@ -93,7 +101,7 @@ public sealed partial class DeviceSession : IAsyncDisposable
             // A lease on the node's shared channel: if the receiver watcher or another
             // session already holds this node, no second handle is opened.
             ChannelLease lease;
-            try { lease = await pool.AcquireAsync(hid).ConfigureAwait(false); }
+            try { lease = await pool.AcquireAsync(hid, probeUse).ConfigureAwait(false); }
             catch { continue; }
             var channel = lease.Channel;
 
@@ -132,6 +140,7 @@ public sealed partial class DeviceSession : IAsyncDisposable
             if (score > bestScore)
             {
                 if (best is not null) await best.DisposeAsync().ConfigureAwait(false);
+                lease.SetUse(use);
                 best = new DeviceSession(channel, device, lease);
                 bestScore = score;
             }
@@ -219,7 +228,7 @@ public sealed partial class DeviceSession : IAsyncDisposable
 
             var control = siblings.FirstOrDefault(s => s.SupportsShort);
             if (control is null) return null;
-            await using var controlLease = await pool.AcquireAsync(control).ConfigureAwait(false);
+            await using var controlLease = await pool.AcquireAsync(control, new ChannelUse(ChannelPurpose.ReceiverUidLookup)).ConfigureAwait(false);
             var controlChannel = controlLease.Channel;
             using var controlReceiver = UnifyingReceiver.TryCreate(controlChannel);
             if (controlReceiver is null) return null;

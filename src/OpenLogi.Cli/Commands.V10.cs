@@ -33,7 +33,7 @@ static partial class Commands
             if (WindowsRawHidChannel.DetectSupport(hid) is not { SupportsShort: true }) continue;
 
             HidppChannel control;
-            try { control = await HidppChannel.FromRawChannelAsync(WindowsRawHidChannel.Open(hid)); }
+            try { control = await HidppChannel.FromRawChannelAsync(WindowsRawHidChannel.Open(hid), use: CliUse); }
             catch (Exception e) { Console.Error.WriteLine($"cannot open receiver {hid.VendorID:x4}:{hid.ProductID:x4}: {e.Message}"); continue; }
 
             await using (control)
@@ -64,7 +64,7 @@ static partial class Commands
                 {
                     if (other.VendorID != hid.VendorID || other.ProductID != hid.ProductID) continue;
                     if (WindowsRawHidChannel.DetectSupport(other) is not { SupportsShort: false, SupportsLong: true }) continue;
-                    try { sibling = await HidppChannel.FromRawChannelAsync(WindowsRawHidChannel.Open(other)); }
+                    try { sibling = await HidppChannel.FromRawChannelAsync(WindowsRawHidChannel.Open(other), use: CliUse); }
                     catch (Exception e) { Console.WriteLine($"  long-only sibling interface open failed: {e.Message}"); }
                     break;
                 }

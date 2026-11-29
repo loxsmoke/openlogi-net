@@ -20,7 +20,7 @@ static partial class Commands
             if (OpenLogi.Hid.WindowsRawHidChannel.DetectSupport(hid) is not { SupportsShort: true }) continue;
 
             HidppChannel channel;
-            try { channel = await HidppChannel.FromRawChannelAsync(OpenLogi.Hid.WindowsRawHidChannel.Open(hid)); }
+            try { channel = await HidppChannel.FromRawChannelAsync(OpenLogi.Hid.WindowsRawHidChannel.Open(hid), use: CliUse); }
             catch (Exception e) { Console.Error.WriteLine($"cannot open receiver: {e.Message}"); continue; }
 
             await using (channel)
@@ -97,7 +97,7 @@ static partial class Commands
                 var route = DeviceRoute.DeviceRouteFor(inv, dev.Slot);
                 if (route is null) continue;
                 var label = dev.Codename ?? dev.Kind.ToString();
-                await using var session = await DeviceSession.OpenAsync(route);
+                await using var session = await DeviceSession.OpenAsync(route, CliUse);
                 if (session is null) continue;
 
                 async Task<string> Call(ushort feat, byte fn, params byte[] a)
@@ -130,7 +130,7 @@ static partial class Commands
                 var route = DeviceRoute.DeviceRouteFor(inv, dev.Slot);
                 if (route is null) continue;
                 var label = dev.Codename ?? dev.Kind.ToString();
-                await using var session = await DeviceSession.OpenAsync(route);
+                await using var session = await DeviceSession.OpenAsync(route, CliUse);
                 if (session is null) continue;
 
                 async Task<string> Call(ushort feat, byte fn, params byte[] a)
@@ -163,7 +163,7 @@ static partial class Commands
                 var route = DeviceRoute.DeviceRouteFor(inv, dev.Slot);
                 if (route is null) continue;
                 var label = dev.Codename ?? dev.Kind.ToString();
-                await using var session = await DeviceSession.OpenAsync(route);
+                await using var session = await DeviceSession.OpenAsync(route, CliUse);
                 if (session is null) continue;
                 try
                 {
