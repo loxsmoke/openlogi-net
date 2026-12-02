@@ -8,8 +8,8 @@
 
 **A native, local-first alternative to Logitech Options+ for Windows.** Remap
 buttons, set up hold-and-swipe mouse gestures, drive DPI and SmartShift, control
-RGB lighting, and switch profiles over HID++ — without a Logitech account,
-telemetry, or the Options+ install.
+RGB lighting, switch profiles over HID++, and tune Logitech webcams — without a
+Logitech account, telemetry, or the Options+ install.
 
 This project started as a C# / .NET 10 /
 [Avalonia](https://avaloniaui.net/) port of
@@ -31,6 +31,10 @@ receiver), or a Bluetooth-direct / wired connection, without
 running Logi Options+. Everything is local: there is no account, no cloud
 sync, and no telemetry.
 
+Logitech webcams (Brio, C920, StreamCam, …) are supported too. They are
+standard USB Video Class devices rather than HID++ devices, so they get their
+own Camera tab.
+
 The desktop app currently supports
 <img src="https://flagcdn.com/16x12/us.png" width="16" height="12" alt="United States flag"> English US,
 <img src="https://flagcdn.com/16x12/de.png" width="16" height="12" alt="Germany flag"> German, and
@@ -43,9 +47,11 @@ It ships two binaries:
 - **OpenLogi.App** — an Avalonia desktop app with an interactive device view,
   a per-button action picker, a gesture editor with per-direction actions and
   presets, DPI and SmartShift controls, RGB lighting (per-key colors and
-  effects), per-application profiles, and a system-tray presence.
+  effects), per-application profiles, a webcam page with live preview and
+  image controls, and a system-tray presence.
 - **OpenLogi.Cli** — a headless command-line tool for device inventory,
-  on-device HID++ diagnostics, asset prefetch, and lighting/profile probes.
+  on-device HID++ diagnostics, asset prefetch, lighting/profile probes, and
+  webcam controls and snapshots.
 
 ## What it does
 
@@ -76,6 +82,14 @@ It ships two binaries:
   profile sectors; per-application profile overlays in the GUI.
 - **Host switching** — list and switch between paired hosts on multi-host
   devices.
+- **Webcams** — any Logitech UVC camera appears as a device tile with a live
+  preview and the camera's own image controls (exposure, white balance, focus,
+  zoom, brightness, contrast, …) with Auto modes, built-in Streaming / Video
+  call profiles, and your own saved profiles. The preview shares the camera
+  with other apps by default (Windows 11 24H2 or later); an optional exclusive
+  mode unlocks resolution and frame-rate pickers. Settings are re-applied when
+  the camera's page opens, since cameras forget them on power loss. See
+  [docs/camera.md](docs/camera.md).
 
 > [!NOTE]
 > openlogi-net is under active development and not yet stable. Features and
@@ -87,6 +101,8 @@ It ships two binaries:
 > A device reached through a dongle can show up as asleep moments after you
 > used it, and settings or lighting may only apply while it is actively in
 > use. Bluetooth and wired connections are not affected.
+> Unifying receivers that Windows splits into two HID collections are handled
+> as of 0.25.0.
 
 ## How it differs from the original OpenLogi
 
@@ -102,15 +118,17 @@ idea, but it now intentionally follows its own Windows-first direction:
 | HID++ transport | macOS/Linux HID stacks | Windows raw HID |
 | Mouse gestures | One gesture button per device (MX gesture button, or OS-hook capture) | **Any capable button, several at once**, all over HID++, with gesture-set presets |
 | Legacy devices | Outside the current Windows focus | Read-only HID++ 1.0 inventory with catalog names and battery reporting |
+| Webcams | Preview takes the camera exclusively | Preview **shares the camera** by default; exclusive only on request |
 | Distribution | `.dmg`, Homebrew, `.deb`/`.rpm` | Windows installer + portable zip |
 
 Although early pieces were translated from the Rust project, openlogi-net is now
 an independent codebase rather than a line-for-line port or a fork. The Windows
 raw-HID transport, Avalonia UI, tray/update flow, localization system,
-multi-button gesture support, smooth scrolling, pointer locator, onboard-profile
+multi-button gesture support, pointer locator, onboard-profile
 work, and HID++ 1.0 read-only inventory are implemented here around the needs of
-the .NET app. It is **not affiliated with Logitech or with the upstream OpenLogi
-project.**
+the .NET app. Webcam support is a more recent port of the upstream camera
+code, adapted to share the camera with other apps. It is **not affiliated with
+Logitech or with the upstream OpenLogi project.**
 
 ## Download
 
@@ -122,9 +140,7 @@ Grab the latest installer or portable build from the
 > [!IMPORTANT]
 > Quit **Logi Options+** first — the two applications fight over HID++ access,
 > and only one can own a given receiver at a time. Leaving Logitech software
-> running can also silently undo device-side settings this app applies (smooth
-> scrolling in particular, since the wheel mode is volatile and both apps
-> rewrite it).
+> running can also silently undo device-side settings this app applies.
 
 - **Installer** — download `OpenLogi.net-<version>-setup.exe` from the latest
   release and run it. It installs to `Program Files`, adds Start-menu (and
@@ -150,18 +166,22 @@ When an eligible update is found, the app shows an in-window banner with Install
 Download, View on GitHub, and Dismiss actions. If the window is hidden in the
 system tray when a new update offer appears, OpenLogi.net also shows a tray
 notification for that version; clicking the notification restores the app.
+Choosing Install runs the installer silently and restarts OpenLogi.net when it
+finishes.
 
 ## CLI usage
 
 The CLI is a single executable; run it with a subcommand:
 
 ```
-OpenLogi.Cli list      # enumerate receivers and paired devices
+OpenLogi.Cli list      # enumerate receivers, paired devices, and webcams
 OpenLogi.Cli diag      # dump HID++ feature tables per device
 OpenLogi.Cli hosts     # list paired hosts on multi-host devices
 OpenLogi.Cli kbinfo    # keyboard brightness and RGB effect inventory
 OpenLogi.Cli light <RRGGBB>   # set device lighting to a solid color
 OpenLogi.Cli v10probe  # identify HID++ 1.0 devices and dump legacy registers
+OpenLogi.Cli camera [get | set <name> <value>] [--id <id>]   # read or set webcam controls
+OpenLogi.Cli snapshot <out.png> [--id <id>]                  # save one webcam frame as PNG
 ```
 
 Run with no arguments to default to `list`. Additional diagnostic subcommands
