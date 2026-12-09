@@ -2,6 +2,7 @@ using OpenLogi.Agent;
 using OpenLogi.Core;
 using OpenLogi.Core.Actions;
 using OpenLogi.Core.Config;
+using OpenLogi.Core.Gestures;
 using OpenLogi.HidPP.Feature;
 
 namespace OpenLogi.Tests;
@@ -128,13 +129,16 @@ public class ThumbwheelTests
     }
 
     [Fact]
-    public void APerAppRemapDivertsTheWheelToo()
+    public void AnAppProfileRemapDivertsTheWheelToo()
     {
         var cfg = new Config();
-        cfg.SetPerAppBinding(Dev, Chrome, ButtonId.ThumbwheelScrollDown, MouseAction.PrevTab);
+        cfg.AddAppProfile(Dev, Chrome, "Google Chrome", null);
+        Assert.False(cfg.ThumbwheelRotationRemapped(Dev));
+
+        cfg.SetAppOverride(Dev, Chrome, ButtonId.ThumbwheelScrollDown, GestureDirection.Click, MouseAction.PrevTab);
         Assert.True(cfg.ThumbwheelRotationRemapped(Dev));
 
-        cfg.SetPerAppBinding(Dev, Chrome, ButtonId.ThumbwheelScrollDown, null);
+        cfg.DeleteAppProfile(Dev, Chrome);
         Assert.False(cfg.ThumbwheelRotationRemapped(Dev));
     }
 
@@ -158,7 +162,8 @@ public class ThumbwheelTests
     {
         // Only Chrome remaps it; elsewhere each step re-injects the horizontal scroll.
         var cfg = new Config();
-        cfg.SetPerAppBinding(Dev, Chrome, ButtonId.ThumbwheelScrollUp, MouseAction.NextTab);
+        cfg.AddAppProfile(Dev, Chrome, "Google Chrome", null);
+        cfg.SetAppOverride(Dev, Chrome, ButtonId.ThumbwheelScrollUp, GestureDirection.Click, MouseAction.NextTab);
 
         Assert.Equal(MouseAction.NextTab, BindingMaps.BindingsFor(cfg, Dev, Chrome)[ButtonId.ThumbwheelScrollUp]);
         Assert.Equal(MouseAction.HorizontalScrollRight, BindingMaps.BindingsFor(cfg, Dev, null)[ButtonId.ThumbwheelScrollUp]);

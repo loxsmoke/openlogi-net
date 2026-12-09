@@ -630,6 +630,9 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
             return;
 
         SeedLightingFromConfig(configKey);
+        // The profile strip first: it selects Default, which is what the bindings then show.
+        if (value.HasButtons)
+            RebuildAppProfileTiles(configKey, null);
         RebuildButtonBindings(configKey);
 
         // Only surface the button pickers / diagram for devices that actually have
@@ -652,6 +655,7 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
         ShowSmoothScroll = false;
         ShowGestures = false;
         ClearGestureSection();
+        ClearAppProfileTiles();
         ShowHosts = false;
         ShowBacklight = false;
         ShowPerKeyEditor = false;

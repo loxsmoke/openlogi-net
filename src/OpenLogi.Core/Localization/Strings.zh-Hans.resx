@@ -1343,4 +1343,108 @@
     <value>{0} fps</value>
     <comment>EN: {0} fps</comment>
   </data>
+  <data name="AppProfiles_Default" xml:space="preserve">
+    <value>默认</value>
+    <comment>EN: Default</comment>
+  </data>
+  <data name="AppProfiles_Add" xml:space="preserve">
+    <value>添加应用程序配置文件</value>
+    <comment>EN: Add application profile</comment>
+  </data>
+  <data name="AppProfiles_Edit" xml:space="preserve">
+    <value>管理配置文件</value>
+    <comment>EN: Manage profiles</comment>
+  </data>
+  <data name="AppProfiles_ScrollLeft" xml:space="preserve">
+    <value>向左滚动</value>
+    <comment>EN: Scroll left</comment>
+  </data>
+  <data name="AppProfiles_ScrollRight" xml:space="preserve">
+    <value>向右滚动</value>
+    <comment>EN: Scroll right</comment>
+  </data>
+  <data name="AppProfiles_SameAsDefault" xml:space="preserve">
+    <value>与默认配置文件相同</value>
+    <comment>EN: Same as Default</comment>
+  </data>
+  <data name="AppPicker_Title" xml:space="preserve">
+    <value>添加应用程序</value>
+    <comment>EN: Add application</comment>
+  </data>
+  <data name="AppPicker_Search" xml:space="preserve">
+    <value>搜索应用程序</value>
+    <comment>EN: Search applications</comment>
+  </data>
+  <data name="AppPicker_Browse" xml:space="preserve">
+    <value>浏览…</value>
+    <comment>EN: Browse…</comment>
+  </data>
+  <data name="AppPicker_Loading" xml:space="preserve">
+    <value>正在查找应用程序…</value>
+    <comment>EN: Looking for applications…</comment>
+  </data>
+  <data name="AppPicker_Empty" xml:space="preserve">
+    <value>未找到应用程序</value>
+    <comment>EN: No applications found</comment>
+  </data>
+  <data name="AppPicker_Add" xml:space="preserve">
+    <value>添加</value>
+    <comment>EN: Add</comment>
+  </data>
+  <data name="AppPicker_Cancel" xml:space="preserve">
+    <value>取消</value>
+    <comment>EN: Cancel</comment>
+  </data>
+  <data name="AppPicker_Programs" xml:space="preserve">
+    <value>程序</value>
+    <comment>EN: Programs</comment>
+  </data>
+  <data name="ProfilesEditor_Title" xml:space="preserve">
+    <value>配置文件</value>
+    <comment>EN: Profiles</comment>
+  </data>
+  <data name="ProfilesEditor_CopyFrom" xml:space="preserve">
+    <value>复制自…</value>
+    <comment>EN: Copy from…</comment>
+  </data>
+  <data name="ProfilesEditor_Copy" xml:space="preserve">
+    <value>复制</value>
+    <comment>EN: Copy</comment>
+  </data>
+  <data name="ProfilesEditor_Reset" xml:space="preserve">
+    <value>重置为默认</value>
+    <comment>EN: Reset to default</comment>
+  </data>
+  <data name="ProfilesEditor_Delete" xml:space="preserve">
+    <value>删除</value>
+    <comment>EN: Delete</comment>
+  </data>
+  <data name="ProfilesEditor_Close" xml:space="preserve">
+    <value>关闭</value>
+    <comment>EN: Close</comment>
+  </data>
+  <data name="ProfilesEditor_ResetTitle" xml:space="preserve">
+    <value>将 {0} 重置为默认？</value>
+    <comment>EN: Reset {0} to default?</comment>
+  </data>
+  <data name="ProfilesEditor_ResetBody" xml:space="preserve">
+    <value>此配置文件的所有按键和手势设置将替换为默认配置文件的设置。</value>
+    <comment>EN: All button and gesture settings of this profile will be replaced with those of the Default profile.</comment>
+  </data>
+  <data name="ProfilesEditor_CopyTitle" xml:space="preserve">
+    <value>将 {1} 的设置复制到 {0}？</value>
+    <comment>EN: Copy settings from {1} to {0}?</comment>
+  </data>
+  <data name="ProfilesEditor_CopyBody" xml:space="preserve">
+    <value>{0} 的所有按键和手势设置将被替换。</value>
+    <comment>EN: All button and gesture settings of {0} will be replaced.</comment>
+  </data>
+  <data name="ProfilesEditor_DeleteTitle" xml:space="preserve">
+    <value>删除 {0} 的配置文件？</value>
+    <comment>EN: Delete the profile for {0}?</comment>
+  </data>
+  <data name="ProfilesEditor_DeleteBody" xml:space="preserve">
+    <value>其按键和手势设置将被移除。{0} 将使用默认配置文件。</value>
+    <comment>EN: Its button and gesture settings will be removed. {0} will use the Default profile.</comment>
+  </data>
 </root>

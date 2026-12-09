@@ -106,8 +106,8 @@ public static class ConfigCodec
                 bindings[button.ToString()] = SerializeBinding(binding);
             t["bindings"] = bindings;
         }
-        if (d.PerAppBindings.Count > 0)
-            t["per_app_bindings"] = SerializePerAppBindings(d.PerAppBindings);
+        if (d.AppProfiles.Count > 0)
+            t["app_profiles"] = SerializeAppProfiles(d.AppProfiles);
         if (d.CameraControls is { } controls)
             t["camera_controls"] = SerializeCameraControls(controls);
         if (d.CameraProfiles.Count > 0)
@@ -158,18 +158,28 @@ public static class ConfigCodec
         return t;
     }
 
-    private static TomlTable SerializePerAppBindings(
-        SortedDictionary<string, SortedDictionary<ButtonId, Actions.MouseAction>> perAppBindings)
+    private static TomlTable SerializeAppProfiles(SortedDictionary<string, AppProfile> profiles)
     {
-        var perApp = new TomlTable();
-        foreach (var (bundle, map) in perAppBindings)
+        var table = new TomlTable();
+        foreach (var (appKey, profile) in profiles)
         {
-            var inner = new TomlTable();
-            foreach (var (button, action) in map)
-                inner[button.ToString()] = SerializeAction(action);
-            perApp[bundle] = inner;
+            // Scalars before the sub-table. An empty profile still writes its name,
+            // so a profile that stores nothing survives a save.
+            var t = new TomlTable { ["name"] = profile.Name };
+            if (profile.Path is not null)
+                t["path"] = profile.Path;
+            if (profile.Package is not null)
+                t["package"] = profile.Package;
+            if (profile.Overrides.Count > 0)
+            {
+                var buttons = new TomlTable();
+                foreach (var (button, map) in profile.Overrides)
+                    buttons[button.ToString()] = SerializeGestureMap(map);
+                t["buttons"] = buttons;
+            }
+            table[appKey] = t;
         }
-        return perApp;
+        return table;
     }
 
     private static TomlTable SerializeIdentity(DeviceIdentity i)
@@ -324,16 +334,10 @@ public static class ConfigCodec
             foreach (var (key, value) in bindings)
                 if (Enum.TryParse<ButtonId>(key, out var button))
                     d.Bindings[button] = ParseBinding(value!);
-        if (t.TryGetValue("per_app_bindings", out var pab) && pab is TomlTable perApp)
-            foreach (var (bundle, value) in perApp)
-                if (value is TomlTable inner)
-                {
-                    var map = new SortedDictionary<ButtonId, Actions.MouseAction>();
-                    foreach (var (bk, bv) in inner)
-                        if (Enum.TryParse<ButtonId>(bk, out var button))
-                            map[button] = ParseAction(bv!);
-                    d.PerAppBindings[bundle] = map;
-                }
+        if (t.TryGetValue("app_profiles", out var ap) && ap is TomlTable appProfiles)
+            foreach (var (appKey, value) in appProfiles)
+                if (value is TomlTable profileTable)
+                    d.AppProfiles[appKey] = ParseAppProfile(profileTable);
         d.CameraProfile = GetString(t, "camera_profile");
         if (t.TryGetValue("camera_controls", out var cc) && cc is TomlTable controls)
             d.CameraControls = ParseCameraControls(controls);
@@ -350,6 +354,28 @@ public static class ConfigCodec
             d.CameraStreamMode = new CameraStreamMode((uint)w, (uint)h, (uint)fps);
         }
         return d;
+    }
+
+    private static AppProfile ParseAppProfile(TomlTable t)
+    {
+        var profile = new AppProfile
+        {
+            Name = GetString(t, "name") ?? "",
+            Path = GetString(t, "path"),
+            Package = GetString(t, "package"),
+        };
+        if (t.TryGetValue("buttons", out var b) && b is TomlTable buttons)
+            foreach (var (bk, bv) in buttons)
+                if (Enum.TryParse<ButtonId>(bk, out var button) && bv is TomlTable directions)
+                {
+                    var map = new SortedDictionary<GestureDirection, Actions.MouseAction>();
+                    foreach (var (dk, dv) in directions)
+                        if (Enum.TryParse<GestureDirection>(dk, out var direction))
+                            map[direction] = ParseAction(dv!);
+                    if (map.Count > 0)
+                        profile.Overrides[button] = map;
+                }
+        return profile;
     }
 
     private static SortedDictionary<string, int> ParseCameraControls(TomlTable t)

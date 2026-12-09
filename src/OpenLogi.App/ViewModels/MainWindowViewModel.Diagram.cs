@@ -14,7 +14,8 @@ public partial class MainWindowViewModel
 {
     private void RebuildButtonBindings(string configKey)
     {
-        var current = BindingMaps.BindingsFor(_config, configKey, null);
+        // The profile being edited (Default, or an app's: its stored clicks over Default's).
+        var current = BindingMaps.BindingsFor(_config, configKey, EditAppKey);
         foreach (var button in ButtonIdExtensions.All)
         {
             if (button == ButtonId.GestureButton)
@@ -27,6 +28,7 @@ public partial class MainWindowViewModel
                 (b, act) => Persist(configKey, b, act), RecordShortcut);
         }
         RefreshGestureSummaries(configKey);
+        RefreshUsesDefault(configKey);
     }
 
     private async Task BuildDiagramAsync(DeviceViewModel device, string configKey)
@@ -121,6 +123,7 @@ public partial class MainWindowViewModel
             binding = new ButtonBindingViewModel(id, Bindings.DefaultBinding(id), ButtonBindingViewModel.Catalog,
                 (b, act) => Persist(configKey, b, act), RecordShortcut);
             _bindings[id] = binding;
+            RefreshUsesDefault(configKey);
         }
         return binding;
     }
@@ -131,6 +134,13 @@ public partial class MainWindowViewModel
     /// </summary>
     private void Persist(string configKey, ButtonId button, Core.Actions.MouseAction action)
     {
+        // An app profile stores only its difference from Default, one entry per
+        // (button, direction) — the plain click is the Click direction.
+        if (EditAppKey is { } appKey)
+        {
+            PersistAppOverride(configKey, appKey, button, GestureDirection.Click, action);
+            return;
+        }
         // A button with a gesture map is diverted at the device while gestures are on, so
         // its plain click is dispatched from the map's Click entry — its single binding is
         // ignored, and writing a Single here would also drop its swipe map (which is kept
@@ -145,6 +155,8 @@ public partial class MainWindowViewModel
         }
         var thumbwheel = _config.ThumbwheelRotationRemapped(configKey);
         _config.SetBinding(configKey, button, new Binding.Single(action));
+        // An app assignment that now equals Default's follows Default from here on.
+        _config.PruneRedundantOverrides(configKey);
         try { _config.SaveAtomic(); }
         catch { /* keep editing fluid */ }
         // Remapping the thumb wheel's rotation (or putting it back) changes whether the
@@ -169,8 +181,11 @@ public partial class MainWindowViewModel
     /// dispatched from the map, and a single binding would drop its swipes (also while
     /// gestures are globally off, where the maps are kept for later). Merely being
     /// selected in the panel doesn't count — a button becomes a gesture button on its
-    /// first swipe edit, not by having its click changed.
+    /// first swipe edit, not by having its click changed. Only Default's own gesture
+    /// buttons count: a button diverted merely because an app profile gives it a swipe
+    /// keeps a single binding in Default (turning it into a map would leave it
+    /// diverted for good once that profile is gone).
     /// </summary>
     public static bool ClickEditRoutesToGesture(Config config, string configKey, ButtonId button) =>
-        config.GestureButtons(configKey).Contains(button) || config.GestureBindingsFor(configKey, button).Count > 0;
+        config.DefaultGestureButtons(configKey).Contains(button) || config.GestureBindingsFor(configKey, button).Count > 0;
 }

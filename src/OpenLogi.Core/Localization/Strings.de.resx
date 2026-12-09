@@ -1332,4 +1332,108 @@
     <value>{0} fps</value>
     <comment>EN: {0} fps</comment>
   </data>
+  <data name="AppProfiles_Default" xml:space="preserve">
+    <value>Standard</value>
+    <comment>EN: Default</comment>
+  </data>
+  <data name="AppProfiles_Add" xml:space="preserve">
+    <value>Anwendungsprofil hinzufügen</value>
+    <comment>EN: Add application profile</comment>
+  </data>
+  <data name="AppProfiles_Edit" xml:space="preserve">
+    <value>Profile verwalten</value>
+    <comment>EN: Manage profiles</comment>
+  </data>
+  <data name="AppProfiles_ScrollLeft" xml:space="preserve">
+    <value>Nach links blättern</value>
+    <comment>EN: Scroll left</comment>
+  </data>
+  <data name="AppProfiles_ScrollRight" xml:space="preserve">
+    <value>Nach rechts blättern</value>
+    <comment>EN: Scroll right</comment>
+  </data>
+  <data name="AppProfiles_SameAsDefault" xml:space="preserve">
+    <value>Wie im Standardprofil</value>
+    <comment>EN: Same as Default</comment>
+  </data>
+  <data name="AppPicker_Title" xml:space="preserve">
+    <value>Anwendung hinzufügen</value>
+    <comment>EN: Add application</comment>
+  </data>
+  <data name="AppPicker_Search" xml:space="preserve">
+    <value>Anwendungen suchen</value>
+    <comment>EN: Search applications</comment>
+  </data>
+  <data name="AppPicker_Browse" xml:space="preserve">
+    <value>Durchsuchen…</value>
+    <comment>EN: Browse…</comment>
+  </data>
+  <data name="AppPicker_Loading" xml:space="preserve">
+    <value>Anwendungen werden gesucht…</value>
+    <comment>EN: Looking for applications…</comment>
+  </data>
+  <data name="AppPicker_Empty" xml:space="preserve">
+    <value>Keine Anwendungen gefunden</value>
+    <comment>EN: No applications found</comment>
+  </data>
+  <data name="AppPicker_Add" xml:space="preserve">
+    <value>Hinzufügen</value>
+    <comment>EN: Add</comment>
+  </data>
+  <data name="AppPicker_Cancel" xml:space="preserve">
+    <value>Abbrechen</value>
+    <comment>EN: Cancel</comment>
+  </data>
+  <data name="AppPicker_Programs" xml:space="preserve">
+    <value>Programme</value>
+    <comment>EN: Programs</comment>
+  </data>
+  <data name="ProfilesEditor_Title" xml:space="preserve">
+    <value>Profile</value>
+    <comment>EN: Profiles</comment>
+  </data>
+  <data name="ProfilesEditor_CopyFrom" xml:space="preserve">
+    <value>Kopieren von…</value>
+    <comment>EN: Copy from…</comment>
+  </data>
+  <data name="ProfilesEditor_Copy" xml:space="preserve">
+    <value>Kopieren</value>
+    <comment>EN: Copy</comment>
+  </data>
+  <data name="ProfilesEditor_Reset" xml:space="preserve">
+    <value>Auf Standard zurücksetzen</value>
+    <comment>EN: Reset to default</comment>
+  </data>
+  <data name="ProfilesEditor_Delete" xml:space="preserve">
+    <value>Löschen</value>
+    <comment>EN: Delete</comment>
+  </data>
+  <data name="ProfilesEditor_Close" xml:space="preserve">
+    <value>Schließen</value>
+    <comment>EN: Close</comment>
+  </data>
+  <data name="ProfilesEditor_ResetTitle" xml:space="preserve">
+    <value>{0} auf Standard zurücksetzen?</value>
+    <comment>EN: Reset {0} to default?</comment>
+  </data>
+  <data name="ProfilesEditor_ResetBody" xml:space="preserve">
+    <value>Alle Tasten- und Gesteneinstellungen dieses Profils werden durch die des Standardprofils ersetzt.</value>
+    <comment>EN: All button and gesture settings of this profile will be replaced with those of the Default profile.</comment>
+  </data>
+  <data name="ProfilesEditor_CopyTitle" xml:space="preserve">
+    <value>Einstellungen von {1} nach {0} kopieren?</value>
+    <comment>EN: Copy settings from {1} to {0}?</comment>
+  </data>
+  <data name="ProfilesEditor_CopyBody" xml:space="preserve">
+    <value>Alle Tasten- und Gesteneinstellungen von {0} werden ersetzt.</value>
+    <comment>EN: All button and gesture settings of {0} will be replaced.</comment>
+  </data>
+  <data name="ProfilesEditor_DeleteTitle" xml:space="preserve">
+    <value>Profil für {0} löschen?</value>
+    <comment>EN: Delete the profile for {0}?</comment>
+  </data>
+  <data name="ProfilesEditor_DeleteBody" xml:space="preserve">
+    <value>Die Tasten- und Gesteneinstellungen werden entfernt. {0} verwendet dann das Standardprofil.</value>
+    <comment>EN: Its button and gesture settings will be removed. {0} will use the Default profile.</comment>
+  </data>
 </root>

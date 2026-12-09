@@ -151,26 +151,5 @@ public sealed class MouseHook : IDisposable
     private static short SignedHighWord(uint value) => (short)HighWord(value);
 
     /// <summary>The lower-cased executable path of the foreground process, or <c>null</c>.</summary>
-    public static string? FrontmostProcessPath()
-    {
-        var hwnd = Native.GetForegroundWindow();
-        if (hwnd == nint.Zero) return null;
-        Native.GetWindowThreadProcessId(hwnd, out var pid);
-        if (pid == 0) return null;
-
-        var process = Native.OpenProcess(Native.PROCESS_QUERY_LIMITED_INFORMATION, false, pid);
-        if (process == nint.Zero) return null;
-        try
-        {
-            var buf = new char[32768];
-            uint len = (uint)buf.Length;
-            if (!Native.QueryFullProcessImageNameW(process, 0, buf, ref len) || len == 0)
-                return null;
-            return new string(buf, 0, (int)len).ToLowerInvariant();
-        }
-        finally
-        {
-            Native.CloseHandle(process);
-        }
-    }
+    public static string? FrontmostProcessPath() => ForegroundApp.FrontmostProcessPath();
 }

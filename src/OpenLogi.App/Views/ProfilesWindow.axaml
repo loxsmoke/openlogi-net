@@ -1,0 +1,63 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="using:OpenLogi.App.Localization"
+        xmlns:vm="using:OpenLogi.App.ViewModels"
+        x:Class="OpenLogi.App.Views.ProfilesWindow"
+        x:DataType="vm:ProfilesEditorViewModel"
+        Width="620" MaxHeight="560" SizeToContent="Height" MinWidth="520"
+        WindowStartupLocation="CenterOwner"
+        CanResize="False" ShowInTaskbar="False"
+        Icon="/Assets/icon.png"
+        Title="{loc:Tr ProfilesEditor_Title}">
+    <!-- Manage profiles: every profile, Default first. App profiles can copy another
+         app profile's settings, be reset to Default, or be deleted. -->
+    <Grid RowDefinitions="*,Auto" Margin="16" RowSpacing="14">
+        <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto">
+            <ItemsControl ItemsSource="{Binding Rows}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ProfileRowViewModel">
+                        <Border Padding="10,8" Margin="0,0,0,6" CornerRadius="6" Background="#11000000">
+                            <Grid ColumnDefinitions="Auto,*,Auto">
+                                <Panel Grid.Column="0" Width="24" Height="24" Margin="0,0,10,0" VerticalAlignment="Center">
+                                    <Path Data="{StaticResource WindowsLogoGeometry}" Stretch="Uniform"
+                                          Width="20" Height="20" Fill="{StaticResource WindowsLogoBrush}"
+                                          IsVisible="{Binding IsDefault}"/>
+                                    <Image Source="{Binding Icon}" Width="24" Height="24"
+                                           RenderOptions.BitmapInterpolationMode="HighQuality"
+                                           IsVisible="{Binding HasIcon}"/>
+                                    <Path Data="{StaticResource GenericAppGeometry}" Stretch="Uniform" Width="20" Height="20"
+                                          Stroke="{DynamicResource ConnectionBadgeBrush}" StrokeThickness="1.5"
+                                          IsVisible="{Binding ShowGenericIcon}"/>
+                                </Panel>
+                                <TextBlock Grid.Column="1" Text="{Binding Name}" VerticalAlignment="Center"
+                                           FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" IsVisible="{Binding IsApp}">
+                                    <Button Content="{loc:Tr ProfilesEditor_CopyFrom}" IsEnabled="{Binding CanCopy}" Padding="10,5">
+                                        <Button.Flyout>
+                                            <Flyout Placement="BottomEdgeAlignedRight">
+                                                <ItemsControl ItemsSource="{Binding CopySources}" MinWidth="160">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate x:DataType="vm:ProfileCopySource">
+                                                            <Button Content="{Binding Name}" Command="{Binding CopyCommand}"
+                                                                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                                                                    Background="Transparent" BorderThickness="0" Padding="10,6"
+                                                                    Click="OnCopySourceClick"/>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </Flyout>
+                                        </Button.Flyout>
+                                    </Button>
+                                    <Button Content="{loc:Tr ProfilesEditor_Reset}" Command="{Binding ResetCommand}" Padding="10,5"/>
+                                    <Button Content="{loc:Tr ProfilesEditor_Delete}" Command="{Binding DeleteCommand}" Padding="10,5"/>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+        <Button Grid.Row="1" Content="{loc:Tr ProfilesEditor_Close}" Click="OnClose" MinWidth="84"
+                HorizontalAlignment="Right" IsCancel="True" IsDefault="True"/>
+    </Grid>
+</Window>

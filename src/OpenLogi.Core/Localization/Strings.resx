@@ -1357,4 +1357,108 @@
     <value>{0} fps</value>
     <comment>Camera tab: one frame-rate option. {0} = frames per second.</comment>
   </data>
+  <data name="AppProfiles_Default" xml:space="preserve">
+    <value>Default</value>
+    <comment>Buttons tab profile strip: tooltip and name of the profile used by every app without its own.</comment>
+  </data>
+  <data name="AppProfiles_Add" xml:space="preserve">
+    <value>Add application profile</value>
+    <comment>Buttons tab profile strip: tooltip of the + button.</comment>
+  </data>
+  <data name="AppProfiles_Edit" xml:space="preserve">
+    <value>Manage profiles</value>
+    <comment>Buttons tab profile strip: tooltip of the pencil button.</comment>
+  </data>
+  <data name="AppProfiles_ScrollLeft" xml:space="preserve">
+    <value>Scroll left</value>
+    <comment>Buttons tab profile strip: tooltip of the left arrow shown when the profiles do not fit.</comment>
+  </data>
+  <data name="AppProfiles_ScrollRight" xml:space="preserve">
+    <value>Scroll right</value>
+    <comment>Buttons tab profile strip: tooltip of the right arrow shown when the profiles do not fit.</comment>
+  </data>
+  <data name="AppProfiles_SameAsDefault" xml:space="preserve">
+    <value>Same as Default</value>
+    <comment>Buttons tab: tooltip of the small Windows icon beside an assignment an app profile takes from the Default profile.</comment>
+  </data>
+  <data name="AppPicker_Title" xml:space="preserve">
+    <value>Add application</value>
+    <comment>Add-application dialog: window title.</comment>
+  </data>
+  <data name="AppPicker_Search" xml:space="preserve">
+    <value>Search applications</value>
+    <comment>Add-application dialog: search box placeholder.</comment>
+  </data>
+  <data name="AppPicker_Browse" xml:space="preserve">
+    <value>Browse…</value>
+    <comment>Add-application dialog: button that opens a file picker for an .exe.</comment>
+  </data>
+  <data name="AppPicker_Loading" xml:space="preserve">
+    <value>Looking for applications…</value>
+    <comment>Add-application dialog: shown while installed applications are being listed.</comment>
+  </data>
+  <data name="AppPicker_Empty" xml:space="preserve">
+    <value>No applications found</value>
+    <comment>Add-application dialog: shown when the list is empty or nothing matches the search.</comment>
+  </data>
+  <data name="AppPicker_Add" xml:space="preserve">
+    <value>Add</value>
+    <comment>Add-application dialog: confirm button.</comment>
+  </data>
+  <data name="AppPicker_Cancel" xml:space="preserve">
+    <value>Cancel</value>
+    <comment>Add-application dialog: cancel button.</comment>
+  </data>
+  <data name="AppPicker_Programs" xml:space="preserve">
+    <value>Programs</value>
+    <comment>Add-application dialog: name of the *.exe filter in the Browse file picker.</comment>
+  </data>
+  <data name="ProfilesEditor_Title" xml:space="preserve">
+    <value>Profiles</value>
+    <comment>Profiles dialog: window title.</comment>
+  </data>
+  <data name="ProfilesEditor_CopyFrom" xml:space="preserve">
+    <value>Copy from…</value>
+    <comment>Profiles dialog: button that lists the other app profiles to copy settings from.</comment>
+  </data>
+  <data name="ProfilesEditor_Copy" xml:space="preserve">
+    <value>Copy</value>
+    <comment>Profiles dialog: confirm button of the copy confirmation.</comment>
+  </data>
+  <data name="ProfilesEditor_Reset" xml:space="preserve">
+    <value>Reset to default</value>
+    <comment>Profiles dialog: button (and confirm button) that makes an app profile identical to the Default profile.</comment>
+  </data>
+  <data name="ProfilesEditor_Delete" xml:space="preserve">
+    <value>Delete</value>
+    <comment>Profiles dialog: button (and confirm button) that deletes an app profile.</comment>
+  </data>
+  <data name="ProfilesEditor_Close" xml:space="preserve">
+    <value>Close</value>
+    <comment>Profiles dialog: close button.</comment>
+  </data>
+  <data name="ProfilesEditor_ResetTitle" xml:space="preserve">
+    <value>Reset {0} to default?</value>
+    <comment>Profiles dialog: reset confirmation title. {0} = application name.</comment>
+  </data>
+  <data name="ProfilesEditor_ResetBody" xml:space="preserve">
+    <value>All button and gesture settings of this profile will be replaced with those of the Default profile.</value>
+    <comment>Profiles dialog: reset confirmation text.</comment>
+  </data>
+  <data name="ProfilesEditor_CopyTitle" xml:space="preserve">
+    <value>Copy settings from {1} to {0}?</value>
+    <comment>Profiles dialog: copy confirmation title. {0} = application whose profile is overwritten, {1} = application copied from.</comment>
+  </data>
+  <data name="ProfilesEditor_CopyBody" xml:space="preserve">
+    <value>All button and gesture settings of {0} will be replaced.</value>
+    <comment>Profiles dialog: copy confirmation text. {0} = application whose profile is overwritten.</comment>
+  </data>
+  <data name="ProfilesEditor_DeleteTitle" xml:space="preserve">
+    <value>Delete the profile for {0}?</value>
+    <comment>Profiles dialog: delete confirmation title. {0} = application name.</comment>
+  </data>
+  <data name="ProfilesEditor_DeleteBody" xml:space="preserve">
+    <value>Its button and gesture settings will be removed. {0} will use the Default profile.</value>
+    <comment>Profiles dialog: delete confirmation text. {0} = application name.</comment>
+  </data>
 </root>

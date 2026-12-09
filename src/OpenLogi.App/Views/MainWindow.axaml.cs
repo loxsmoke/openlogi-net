@@ -78,6 +78,8 @@ public partial class MainWindow : Window
             _subscribedViewModel.UpdateOfferShown += OnUpdateOfferShown;
             _subscribedViewModel.ShortcutRecorder = RecordShortcutAsync;
             _subscribedViewModel.CameraValuePrompt = PromptCameraValueAsync;
+            _subscribedViewModel.AppPicker = PickAppAsync;
+            _subscribedViewModel.ProfilesEditor = editor => new ProfilesWindow(editor).ShowDialog(this);
             var vm = _subscribedViewModel;
             _batteryTray = new TrayBatteryIcons(vm,
                 enabled: () => vm.Configuration.AppSettings.ShowBatteryInTray,
@@ -121,6 +123,11 @@ public partial class MainWindow : Window
         await Task.Yield();
         return await new ShortcutRecorderWindow(current).ShowDialog<KeyCombo?>(this);
     }
+
+    /// <summary>"Add application" for the profile strip: the apps without a profile yet, or an exe browsed to.</summary>
+    private Task<Services.InstalledApp?> PickAppAsync(IReadOnlyCollection<string> existingKeys) =>
+        new AppPickerWindow(new AppPickerViewModel(existingKeys, Services.InstalledApps.ScanAsync))
+            .ShowDialog<Services.InstalledApp?>(this);
 
     private Task<int?> PromptCameraValueAsync(CameraValuePromptRequest request) =>
         new CameraValueWindow(request).ShowDialog<int?>(this);
