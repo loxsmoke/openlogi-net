@@ -128,6 +128,31 @@ public sealed class Config
     }
 
     /// <summary>
+    /// Whether the thumb wheel's rotation must be diverted at the device: the global
+    /// bindings or any per-app overlay bind one of its directions to something other
+    /// than the built-in horizontal scroll. Diverting happens on the mouse and cannot
+    /// follow the foreground app, so one app's remap diverts the wheel everywhere
+    /// (elsewhere each step resolves to the effective binding, horizontal scroll by
+    /// default). Left native otherwise, so an unconfigured wheel keeps its firmware
+    /// scrolling.
+    /// </summary>
+    public bool ThumbwheelRotationRemapped(string deviceKey)
+    {
+        if (!Devices.TryGetValue(deviceKey, out var device)) return false;
+        ButtonId[] rotation = [ButtonId.ThumbwheelScrollUp, ButtonId.ThumbwheelScrollDown];
+        foreach (var button in rotation)
+        {
+            var builtIn = Bindings.DefaultBinding(button);
+            if (device.Bindings.TryGetValue(button, out var binding) && !binding.ClickAction().Equals(builtIn))
+                return true;
+            if (device.PerAppBindings.Values.Any(overlay =>
+                    overlay.TryGetValue(button, out var action) && !action.Equals(builtIn)))
+                return true;
+        }
+        return false;
+    }
+
+    /// <summary>
     /// Record <paramref name="button"/> as the gesture-editing selection and turn
     /// gestures globally back on, without touching any button's bindings — unlike
     /// <see cref="SetGestureOwner"/>, merely selecting a button must not create a

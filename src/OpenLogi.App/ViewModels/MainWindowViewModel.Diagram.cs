@@ -143,9 +143,14 @@ public partial class MainWindowViewModel
                 GestureClick?.SetSelectedSilently(action);
             return;
         }
+        var thumbwheel = _config.ThumbwheelRotationRemapped(configKey);
         _config.SetBinding(configKey, button, new Binding.Single(action));
         try { _config.SaveAtomic(); }
         catch { /* keep editing fluid */ }
+        // Remapping the thumb wheel's rotation (or putting it back) changes whether the
+        // wheel is diverted at the device — arm or release that capture now.
+        if (thumbwheel != _config.ThumbwheelRotationRemapped(configKey))
+            _ = RestartGestureCaptureForSelectedAsync();
         // Keep the diagram label and the panel's Click row in agreement, whichever was edited.
         if (_bindings.TryGetValue(button, out var diagramBinding) && !diagramBinding.IsGesture)
             diagramBinding.SetSelectedSilently(action);
