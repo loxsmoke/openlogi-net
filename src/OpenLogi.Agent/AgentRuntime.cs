@@ -136,6 +136,31 @@ public sealed class AgentRuntime : IDisposable
         });
 
     /// <summary>
+    /// Fire the action bound to the thumb wheel's rotation on the device identified
+    /// by <paramref name="configKey"/>, once per step: positive <paramref name="steps"/>
+    /// are <see cref="ButtonId.ThumbwheelScrollUp"/>, negative
+    /// <see cref="ButtonId.ThumbwheelScrollDown"/>. The wheel is diverted at the
+    /// device, so there is no native scroll to suppress — a direction still bound to
+    /// horizontal scroll is re-injected here like any other action.
+    /// </summary>
+    public void DispatchThumbwheel(string? configKey, int steps)
+    {
+        if (steps == 0) return;
+        _injections.Writer.TryWrite(() =>
+        {
+            var appBundle = MouseHook.FrontmostProcessPath();
+            var bindings = BindingMaps.BindingsFor(_config, configKey, appBundle);
+            if (!bindings.TryGetValue(ThumbwheelButton(steps), out var action)) return;
+            for (var i = Math.Abs(steps); i > 0; i--)
+                ActionInjector.Execute(action);
+        });
+    }
+
+    /// <summary>The rotation binding a signed step count belongs to.</summary>
+    public static ButtonId ThumbwheelButton(int steps) =>
+        steps > 0 ? ButtonId.ThumbwheelScrollUp : ButtonId.ThumbwheelScrollDown;
+
+    /// <summary>
     /// Re-inject diverted hi-res wheel motion as OS scrolling. <paramref name="wheelData"/>
     /// is raw Windows wheel data (±120 = one physical notch; smaller values are the
     /// smooth sub-notch steps). The wheel is already diverted at the device, so

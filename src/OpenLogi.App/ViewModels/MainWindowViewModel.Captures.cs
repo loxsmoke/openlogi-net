@@ -282,6 +282,11 @@ public partial class MainWindowViewModel
         if (ck is not null && _config.SmoothScroll(ck)
             && await session.StartSmoothScrollCaptureAsync(w => _agent.DispatchSmoothScroll(w)) is { } smooth)
             captures.Add(smooth);
+        // Divert the thumb wheel's rotation when either direction is bound to something
+        // other than its native horizontal scroll (a null capture = no 0x2150).
+        if (ck is not null && _config.ThumbwheelRotationRemapped(ck)
+            && await session.StartThumbwheelCaptureAsync(steps => _agent.DispatchThumbwheel(ck, steps)) is { } thumb)
+            captures.Add(thumb);
         // Keep the persisted DPI (and an inverted scroll direction) on the mouse: the
         // firmware resets both on wake/reconnect and rejects writes while napping, so
         // the one-shot push at (re)connect is not enough (gh-18). The callback reads the
