@@ -1,7 +1,10 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net10.0-windows</TargetFramework>
+    <!-- A specific Windows version (10 2004) rather than plain "windows": listing the
+         installed Store/MSIX apps for the profile picker uses the Windows package API
+         (Windows.Management.Deployment), which only a versioned target can reference. -->
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
     <Nullable>enable</Nullable>
     <Version>0.30.0</Version>
     <!-- The log header prints the informational version verbatim; keep it the plain version. -->

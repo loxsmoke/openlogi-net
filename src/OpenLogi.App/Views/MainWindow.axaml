@@ -34,6 +34,19 @@
             <Setter Property="BorderBrush" Value="#3B82F6"/>
             <Setter Property="Background" Value="#263B82F6"/>
         </Style>
+        <!-- The small Windows logo beside an assignment an app profile takes from
+             Default. The transparent border gives the tooltip something to hover. -->
+        <Style Selector="Border.sameAsDefault">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Padding" Value="6,0,0,0"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="Border.sameAsDefault > Path">
+            <Setter Property="Width" Value="12"/>
+            <Setter Property="Height" Value="12"/>
+            <Setter Property="Stretch" Value="Uniform"/>
+            <Setter Property="Fill" Value="{StaticResource WindowsLogoBrush}"/>
+        </Style>
     </Window.Styles>
 
     <!-- Shared templates for the grouped action pickers: a plain row per action,
@@ -84,7 +97,7 @@
         <!-- One gesture-direction editor row (glyph + name + grouped action dropdown).
              Shared by the Gestures panel's Click row and its four swipe rows. -->
         <DataTemplate x:Key="GestureDirectionRow" x:DataType="vm:GestureDirectionBindingViewModel">
-            <Grid ColumnDefinitions="116,*,Auto" Margin="0,3">
+            <Grid ColumnDefinitions="116,*,Auto,Auto" Margin="0,3">
                 <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Spacing="6">
                     <!-- Collapses for the glyph-less Click row, so its text left-aligns
                          with the Button / Gestures labels. -->
@@ -107,8 +120,13 @@
                         </Style>
                     </ComboBox.Styles>
                 </ComboBox>
+                <!-- App profile: this assignment is not stored, so it is Default's -->
+                <Border Grid.Column="2" Classes="sameAsDefault" IsVisible="{Binding UsesDefault}"
+                        ToolTip.Tip="{loc:Tr AppProfiles_SameAsDefault}">
+                    <Path Data="{StaticResource WindowsLogoGeometry}"/>
+                </Border>
                 <!-- Re-record (or clear) the chord; only while the Keyboard Shortcut row is selected -->
-                <Button Grid.Column="2" Content="{loc:Tr Shortcut_Change}" Margin="6,0,0,0" Padding="8,4"
+                <Button Grid.Column="3" Content="{loc:Tr Shortcut_Change}" Margin="6,0,0,0" Padding="8,4"
                         Command="{Binding ChangeShortcutCommand}" IsVisible="{Binding IsShortcutAssigned}"/>
             </Grid>
         </DataTemplate>
@@ -362,6 +380,9 @@
                 </TabItem>
                 <!-- Buttons tab: mouse diagram with leader-line labels -->
                 <TabItem Header="{loc:Tr Main_Buttons}" IsVisible="{Binding HasButtonsTab}">
+                  <DockPanel>
+                    <!-- Application profiles: which profile the diagram and panel below edit -->
+                    <ctrl:ProfileStrip DockPanel.Dock="Top"/>
                     <ScrollViewer HorizontalScrollBarVisibility="Auto">
                       <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Top">
                         <!-- Top-aligned so a growing/shrinking Gestures panel never re-centres the mouse -->
@@ -425,8 +446,15 @@
                                                     <StackPanel HorizontalAlignment="Right">
                                                         <TextBlock Text="{Binding Binding.Label}" FontSize="11" Opacity="0.6"
                                                                    TextAlignment="Right"/>
-                                                        <TextBlock Text="{Binding Binding.SummaryLabel}" FontWeight="SemiBold"
-                                                                   TextAlignment="Right"/>
+                                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                                            <Border Classes="sameAsDefault" Padding="0,0,5,0"
+                                                                    IsVisible="{Binding Binding.UsesDefault}"
+                                                                    ToolTip.Tip="{loc:Tr AppProfiles_SameAsDefault}">
+                                                                <Path Data="{StaticResource WindowsLogoGeometry}"/>
+                                                            </Border>
+                                                            <TextBlock Text="{Binding Binding.SummaryLabel}" FontWeight="SemiBold"
+                                                                       TextAlignment="Right"/>
+                                                        </StackPanel>
                                                         <TextBlock Text="{Binding Binding.GestureSummary}" FontSize="11" Opacity="0.8"
                                                                    TextAlignment="Right"
                                                                    IsVisible="{Binding Binding.GestureSummary, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
@@ -472,7 +500,15 @@
                                                 <Button.Flyout>
                                                     <Flyout>
                                                         <StackPanel Width="240" Spacing="6">
-                                                            <TextBlock Text="{Binding Binding.Label}" FontWeight="SemiBold"/>
+                                                            <StackPanel Orientation="Horizontal">
+                                                                <TextBlock Text="{Binding Binding.Label}" FontWeight="SemiBold"/>
+                                                                <!-- Single-action button in an app profile: its click is Default's -->
+                                                                <Border Classes="sameAsDefault"
+                                                                        IsVisible="{Binding Binding.ClickUsesDefault}"
+                                                                        ToolTip.Tip="{loc:Tr AppProfiles_SameAsDefault}">
+                                                                    <Path Data="{StaticResource WindowsLogoGeometry}"/>
+                                                                </Border>
+                                                            </StackPanel>
                                                             <!-- Single-action buttons: one picker, grouped by category -->
                                                             <ListBox IsVisible="{Binding !Binding.IsGesture}"
                                                                      ItemsSource="{Binding Binding.GroupedChoices}"
@@ -499,7 +535,7 @@
                                                                           ItemsSource="{Binding Binding.Directions}">
                                                                 <ItemsControl.ItemTemplate>
                                                                     <DataTemplate x:DataType="vm:GestureDirectionBindingViewModel">
-                                                                        <Grid ColumnDefinitions="64,*,Auto" Margin="0,2">
+                                                                        <Grid ColumnDefinitions="64,*,Auto,Auto" Margin="0,2">
                                                                             <StackPanel Grid.Column="0" Orientation="Horizontal"
                                                                                         VerticalAlignment="Center" Spacing="4">
                                                                                 <TextBlock Text="{Binding Glyph}" FontWeight="SemiBold" Width="14"/>
@@ -519,7 +555,11 @@
                                                                                     </Style>
                                                                                 </ComboBox.Styles>
                                                                             </ComboBox>
-                                                                            <Button Grid.Column="2" Content="{loc:Tr Shortcut_Change}" Margin="4,0,0,0" Padding="6,3"
+                                                                            <Border Grid.Column="2" Classes="sameAsDefault" IsVisible="{Binding UsesDefault}"
+                                                                                    ToolTip.Tip="{loc:Tr AppProfiles_SameAsDefault}">
+                                                                                <Path Data="{StaticResource WindowsLogoGeometry}"/>
+                                                                            </Border>
+                                                                            <Button Grid.Column="3" Content="{loc:Tr Shortcut_Change}" Margin="4,0,0,0" Padding="6,3"
                                                                                     Command="{Binding ChangeShortcutCommand}" IsVisible="{Binding IsShortcutAssigned}"/>
                                                                         </Grid>
                                                                     </DataTemplate>
@@ -597,6 +637,7 @@
                         </Border>
                       </StackPanel>
                     </ScrollViewer>
+                  </DockPanel>
                 </TabItem>
 
                 <!-- Pointer tab: DPI + SmartShift cards -->

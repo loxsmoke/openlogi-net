@@ -42,6 +42,10 @@ public class TranslationCoverageTests
         // errors headed for the log.
         ["OpenLogi.App/Services/UpdateInstaller.cs"] = "filesystem and protocol strings",
 
+        // Element and attribute names of a Store app's package manifest
+        // (AppxManifest.xml), read to find the app's exe; never displayed.
+        ["OpenLogi.App/Services/PackagedApps.cs"] = "package manifest element names",
+
         // Avalonia's view-location convention ("View" suffix, missing-view text).
         ["OpenLogi.App/ViewLocator.cs"] = "framework plumbing",
 

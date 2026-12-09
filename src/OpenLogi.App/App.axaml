@@ -23,6 +23,18 @@
                     <SolidColorBrush x:Key="ConnectionBadgeBluetoothBrush" Color="#64B5F6"/>
                 </ResourceDictionary>
             </ResourceDictionary.ThemeDictionaries>
+
+            <!-- Application-profile shapes (16×16 design box). The Windows logo stands
+                 for the Default profile, on its tile and — small — beside every
+                 assignment an app profile takes from Default. -->
+            <StreamGeometry x:Key="WindowsLogoGeometry">M0,0 H7.4 V7.4 H0 Z M8.6,0 H16 V7.4 H8.6 Z M0,8.6 H7.4 V16 H0 Z M8.6,8.6 H16 V16 H8.6 Z</StreamGeometry>
+            <!-- An app with no icon of its own: a plain window outline. -->
+            <StreamGeometry x:Key="GenericAppGeometry">M1.5,2.5 H14.5 V13.5 H1.5 Z M1.5,5.5 H14.5</StreamGeometry>
+            <StreamGeometry x:Key="PlusGeometry">M8,2.5 V13.5 M2.5,8 H13.5</StreamGeometry>
+            <StreamGeometry x:Key="PencilGeometry">M2.2,13.8 L3,10.6 L11,2.6 L13.4,5 L5.4,13 Z M9.4,4.2 L11.8,6.6</StreamGeometry>
+            <StreamGeometry x:Key="ChevronLeftGeometry">M10,3 L5,8 L10,13</StreamGeometry>
+            <StreamGeometry x:Key="ChevronRightGeometry">M6,3 L11,8 L6,13</StreamGeometry>
+            <SolidColorBrush x:Key="WindowsLogoBrush" Color="#0078D4"/>
         </ResourceDictionary>
     </Application.Resources>
 

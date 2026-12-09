@@ -45,6 +45,8 @@ public partial class MainWindowViewModel
                     : owner == ButtonId.GestureButton ? Bindings.DefaultGestureBinding(d)
                     : d == GestureDirection.Click ? clickSeed
                     : Core.Actions.MouseAction.None;
+                // Editing an app profile: what it stores for this direction, else Default's (above).
+                action = _config.AppOverride(configKey, EditAppKey, owner, d) ?? action;
                 return new GestureDirectionBindingViewModel(d, action, ButtonBindingViewModel.Catalog,
                     (dir, act) =>
                     {
@@ -71,11 +73,18 @@ public partial class MainWindowViewModel
 
     private void PersistGesture(string configKey, ButtonId owner, GestureDirection direction, Core.Actions.MouseAction action)
     {
+        if (EditAppKey is { } appKey)
+        {
+            PersistAppOverride(configKey, appKey, owner, direction, action);
+            return;
+        }
         // Writes one direction into the owner button's gesture map (upgrading it to a
         // gesture binding if needed). A button's FIRST gesture edit is what activates
         // it, so re-arm the captures to divert its control.
         var wasActive = _config.GestureButtons(configKey).Contains(owner);
         _config.SetGestureDirection(configKey, owner, direction, action);
+        // An app assignment that now equals Default's follows Default from here on.
+        _config.PruneRedundantOverrides(configKey);
         try { _config.SaveAtomic(); }
         catch { /* keep editing fluid */ }
         if (!wasActive)
@@ -189,6 +198,7 @@ public partial class MainWindowViewModel
             GestureOwnerSelected = false;
             SelectedGestureCategory = null;
             _suppressGesturePanel = false;
+            RefreshUsesDefault(configKey);
             return;
         }
         GestureOwnerSelected = true;
@@ -201,6 +211,7 @@ public partial class MainWindowViewModel
         SelectedGestureCategory = MatchGestureCategory();
         _suppressGesturePanel = false;
         _lastGestureState = CurrentGestureSnapshot();
+        RefreshUsesDefault(configKey);
     }
 
     /// <summary>The five current editor actions (click first, then ↑↓←→), or null with no editor.</summary>
@@ -351,7 +362,7 @@ public partial class MainWindowViewModel
     private string? GestureSummaryText(string configKey, ButtonId button)
     {
         if (!_config.GestureButtons(configKey).Contains(button)) return null;
-        var map = BindingMaps.GestureBindingsFor(_config, configKey, button);
+        var map = BindingMaps.GestureBindingsFor(_config, configKey, button, EditAppKey);
         var actions = new[] { GestureDirection.Up, GestureDirection.Down, GestureDirection.Left, GestureDirection.Right }
             .Select(d => map.TryGetValue(d, out var a) ? a : Bindings.DefaultGestureBinding(d))
             .Where(a => a.Kind != ActionKind.None)

@@ -201,6 +201,21 @@ public abstract partial class ActionPickerEditor : ObservableObject
     public bool IsShortcutAssigned => Selected is ShortcutChoice;
 
     /// <summary>
+    /// Whether the app profile being edited stores nothing for this assignment, so it
+    /// is Default's (drives the small Windows icon). Set by the owner after every
+    /// seed and edit; always false while Default itself is being edited.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ClickUsesDefault))]
+    private bool _usesDefault;
+
+    /// <summary>
+    /// <see cref="UsesDefault"/> for an editor that is one plain click — false for the
+    /// gesture button's five-way editor, whose rows each carry their own marker.
+    /// </summary>
+    public bool ClickUsesDefault => UsesDefault && this is not ButtonBindingViewModel { IsGesture: true };
+
+    /// <summary>
     /// The picker's SelectedItem. Widened to <see cref="IActionPickerItem"/> because the
     /// dropdown also holds group headers: <see cref="IActionPickerItem.Selectable"/> keeps
     /// a click off them, but wheel and arrow-key selection moves by index and steps onto

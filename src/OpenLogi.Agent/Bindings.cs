@@ -17,24 +17,17 @@ public static class BindingMaps
     /// default; a gesture binding is projected to its click action (its swipes are
     /// dispatched via <see cref="GestureBindingsFor"/> / <see cref="OsHookGesturesFor"/>).
     /// </summary>
-    public static SortedDictionary<ButtonId, MouseAction> BindingsFor(Config config, string? configKey, string? appBundle)
+    public static SortedDictionary<ButtonId, MouseAction> BindingsFor(Config config, string? configKey, string? appKey)
     {
-        var stored = configKey is not null
-            ? config.EffectiveBindings(configKey, appBundle)
-            : new SortedDictionary<ButtonId, Binding>();
-
         var bindings = new SortedDictionary<ButtonId, MouseAction>();
         foreach (var b in ButtonIdExtensions.All)
-            bindings[b] = Bindings.DefaultBinding(b);
-
-        foreach (var (k, binding) in stored)
-        {
-            // A gesture binding with no explicit Click has no opinion on the plain
-            // press — keep the default rather than clobbering with Action.None.
-            if (binding.IsGesture() && binding.DirectionAction(GestureDirection.Click) is null)
-                continue;
-            bindings[k] = binding.ClickAction();
-        }
+            // Default's click (a gesture binding with no explicit Click has no opinion
+            // on the plain press, so the built-in default stands), then the click the
+            // foreground app's profile stores instead, if any.
+            bindings[b] = configKey is null
+                ? Bindings.DefaultBinding(b)
+                : config.AppOverride(configKey, appKey, b, GestureDirection.Click)
+                    ?? config.DefaultClickAction(configKey, b);
         return bindings;
     }
 
@@ -50,17 +43,16 @@ public static class BindingMaps
     /// and is unused on Windows.
     /// </summary>
     public static SortedDictionary<GestureDirection, MouseAction> GestureBindingsFor(
-        Config config, string? configKey, ButtonId button)
+        Config config, string? configKey, ButtonId button, string? appKey = null)
     {
         var bindings = new SortedDictionary<GestureDirection, MouseAction>();
         if (configKey is null || !config.GestureButtons(configKey).Contains(button))
             return bindings;
 
-        var stored = config.GestureBindingsFor(configKey, button);
+        // Per direction: what the foreground app's profile stores, else Default's.
         foreach (var d in GestureDirectionExtensions.All)
-            bindings[d] = stored.TryGetValue(d, out var a) ? a
-                : button == ButtonId.GestureButton ? Bindings.DefaultGestureBinding(d)
-                : MouseAction.None;
+            bindings[d] = config.AppOverride(configKey, appKey, button, d)
+                ?? config.DefaultGestureAction(configKey, button, d);
         return bindings;
     }
 
@@ -70,16 +62,21 @@ public static class BindingMaps
     /// overlay applied. Empty unless an OS-hook button is the gesture owner.
     /// </summary>
     public static SortedDictionary<ButtonId, SortedDictionary<GestureDirection, MouseAction>> OsHookGesturesFor(
-        Config config, string? configKey, string? appBundle)
+        Config config, string? configKey, string? appKey)
     {
         var empty = new SortedDictionary<ButtonId, SortedDictionary<GestureDirection, MouseAction>>();
         if (configKey is null) return empty;
         var owner = config.GestureOwner(configKey);
         if (owner is not { } ownerId || !ownerId.IsOsHookButton()) return empty;
 
-        var effective = config.EffectiveBindings(configKey, appBundle);
-        if (effective.TryGetValue(ownerId, out var binding) && binding is Binding.Gesture g)
-            return new SortedDictionary<ButtonId, SortedDictionary<GestureDirection, MouseAction>> { [ownerId] = g.Map };
+        if (config.BindingsFor(configKey).TryGetValue(ownerId, out var binding) && binding is Binding.Gesture g)
+        {
+            var map = new SortedDictionary<GestureDirection, MouseAction>(g.Map);
+            foreach (var d in GestureDirectionExtensions.All)
+                if (config.AppOverride(configKey, appKey, ownerId, d) is { } over)
+                    map[d] = over;
+            return new SortedDictionary<ButtonId, SortedDictionary<GestureDirection, MouseAction>> { [ownerId] = map };
+        }
         return empty;
     }
 }

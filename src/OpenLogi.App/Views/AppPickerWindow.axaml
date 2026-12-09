@@ -1,0 +1,58 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="using:OpenLogi.App.Localization"
+        xmlns:vm="using:OpenLogi.App.ViewModels"
+        xmlns:svc="using:OpenLogi.App.Services"
+        x:Class="OpenLogi.App.Views.AppPickerWindow"
+        x:DataType="vm:AppPickerViewModel"
+        Width="440" Height="540" MinWidth="360" MinHeight="360"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False"
+        Icon="/Assets/icon.png"
+        Title="{loc:Tr AppPicker_Title}">
+    <!-- Add application: the installed apps that have no profile yet, with a search
+         box, plus Browse… for an exe that isn't listed. -->
+    <Grid RowDefinitions="Auto,*,Auto" Margin="16" RowSpacing="12">
+        <TextBox x:Name="SearchBox" Grid.Row="0" Text="{Binding Search}"
+                 PlaceholderText="{loc:Tr AppPicker_Search}"/>
+
+        <Panel Grid.Row="1">
+            <ListBox x:Name="AppList" ItemsSource="{Binding Apps}" SelectedItem="{Binding Selected}"
+                     DoubleTapped="OnListDoubleTapped">
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="svc:InstalledApp">
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <Panel Width="24" Height="24">
+                                <Image Source="{Binding Icon}" Width="24" Height="24"
+                                       RenderOptions.BitmapInterpolationMode="HighQuality"
+                                       IsVisible="{Binding Icon, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+                                <Path Data="{StaticResource GenericAppGeometry}" Stretch="Uniform" Width="20" Height="20"
+                                      Stroke="{DynamicResource ConnectionBadgeBrush}" StrokeThickness="1.5"
+                                      IsVisible="{Binding Icon, Converter={x:Static ObjectConverters.IsNull}}"/>
+                            </Panel>
+                            <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                        </StackPanel>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+            <!-- While the scan runs -->
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="10"
+                        IsVisible="{Binding IsLoading}">
+                <ProgressBar IsIndeterminate="True" Width="160"/>
+                <TextBlock Text="{loc:Tr AppPicker_Loading}" Opacity="0.6" HorizontalAlignment="Center"/>
+            </StackPanel>
+            <TextBlock Text="{loc:Tr AppPicker_Empty}" Opacity="0.6"
+                       HorizontalAlignment="Center" VerticalAlignment="Center"
+                       IsVisible="{Binding IsEmpty}"/>
+        </Panel>
+
+        <Grid Grid.Row="2" ColumnDefinitions="Auto,*,Auto">
+            <Button Grid.Column="0" Content="{loc:Tr AppPicker_Browse}" Click="OnBrowse" MinWidth="84"/>
+            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
+                <Button Content="{loc:Tr AppPicker_Add}" Click="OnAdd" MinWidth="84"
+                        IsEnabled="{Binding CanAdd}" IsDefault="True"/>
+                <Button Content="{loc:Tr AppPicker_Cancel}" Click="OnCancel" MinWidth="84" IsCancel="True"/>
+            </StackPanel>
+        </Grid>
+    </Grid>
+</Window>

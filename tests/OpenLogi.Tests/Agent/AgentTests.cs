@@ -45,15 +45,21 @@ public class BindingMapsTests
     }
 
     [Fact]
-    public void PerAppOverrideDropsOwnerFromOsHookGestureSet()
+    public void AppProfileOverridesOneDirectionOfTheOsHookGestureSet()
     {
         var cfg = new Config();
         cfg.SetGestureOwner("2b042", ButtonId.Back);
-        Assert.True(BindingMaps.OsHookGesturesFor(cfg, "2b042", null).ContainsKey(ButtonId.Back));
+        var defaults = BindingMaps.OsHookGesturesFor(cfg, "2b042", null)[ButtonId.Back];
 
-        cfg.SetPerAppBinding("2b042", "com.apple.Safari", ButtonId.Back, MouseAction.NextTab);
-        Assert.Empty(BindingMaps.OsHookGesturesFor(cfg, "2b042", "com.apple.Safari"));
-        Assert.True(BindingMaps.OsHookGesturesFor(cfg, "2b042", "com.other.App").ContainsKey(ButtonId.Back));
+        // A profile stores single directions, so the button keeps gesturing in that
+        // app with only the stored direction changed.
+        cfg.AddAppProfile("2b042", "safari.exe", "Safari", null);
+        cfg.SetAppOverride("2b042", "safari.exe", ButtonId.Back, GestureDirection.Up, MouseAction.NextTab);
+        var safari = BindingMaps.OsHookGesturesFor(cfg, "2b042", "safari.exe")[ButtonId.Back];
+        Assert.Equal(MouseAction.NextTab, safari[GestureDirection.Up]);
+        Assert.Equal(defaults[GestureDirection.Down], safari[GestureDirection.Down]);
+        Assert.Equal(defaults[GestureDirection.Up],
+            BindingMaps.OsHookGesturesFor(cfg, "2b042", "other.exe")[ButtonId.Back][GestureDirection.Up]);
     }
 
     [Fact]

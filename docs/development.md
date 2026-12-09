@@ -3,7 +3,7 @@
 ## Prerequisites
 
 - [.NET 10 SDK](https://dotnet.microsoft.com/download) or newer
-- Windows (the app and tests target `net10.0-windows`)
+- Windows (the app and tests target `net10.0-windows10.0.19041.0`)
 
 ## Build and Run
 

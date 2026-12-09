@@ -93,8 +93,8 @@ public sealed class AgentRuntime : IDisposable
         string? configKey;
         lock (_gate) configKey = _selectedConfigKey;
 
-        var appBundle = MouseHook.FrontmostProcessPath();
-        var bindings = BindingMaps.BindingsFor(_config, configKey, appBundle);
+        var appKey = ForegroundApp.FrontmostAppKey();
+        var bindings = BindingMaps.BindingsFor(_config, configKey, appKey);
         var (disposition, inject) = ButtonDispatch.Resolve(button.Id, button.Pressed, bindings);
         // The disposition must be decided synchronously (it suppresses the native
         // click), but the injection itself must not run inside the hook callback.
@@ -113,8 +113,8 @@ public sealed class AgentRuntime : IDisposable
     public void DispatchDivertedButton(string? configKey, ButtonId button) =>
         _injections.Writer.TryWrite(() =>
         {
-            var appBundle = MouseHook.FrontmostProcessPath();
-            var bindings = BindingMaps.BindingsFor(_config, configKey, appBundle);
+            var appKey = ForegroundApp.FrontmostAppKey();
+            var bindings = BindingMaps.BindingsFor(_config, configKey, appKey);
             if (bindings.TryGetValue(button, out var action))
                 ActionInjector.Execute(action);
         });
@@ -130,7 +130,9 @@ public sealed class AgentRuntime : IDisposable
     public void DispatchGesture(string? configKey, ButtonId button, GestureDirection direction) =>
         _injections.Writer.TryWrite(() =>
         {
-            var bindings = BindingMaps.GestureBindingsFor(_config, configKey, button);
+            // The foreground app at the moment the gesture fires picks the profile.
+            var appKey = ForegroundApp.FrontmostAppKey();
+            var bindings = BindingMaps.GestureBindingsFor(_config, configKey, button, appKey);
             if (bindings.TryGetValue(direction, out var action) && action.Kind != ActionKind.None)
                 ActionInjector.Execute(action);
         });
@@ -148,8 +150,8 @@ public sealed class AgentRuntime : IDisposable
         if (steps == 0) return;
         _injections.Writer.TryWrite(() =>
         {
-            var appBundle = MouseHook.FrontmostProcessPath();
-            var bindings = BindingMaps.BindingsFor(_config, configKey, appBundle);
+            var appKey = ForegroundApp.FrontmostAppKey();
+            var bindings = BindingMaps.BindingsFor(_config, configKey, appKey);
             if (!bindings.TryGetValue(ThumbwheelButton(steps), out var action)) return;
             for (var i = Math.Abs(steps); i > 0; i--)
                 ActionInjector.Execute(action);

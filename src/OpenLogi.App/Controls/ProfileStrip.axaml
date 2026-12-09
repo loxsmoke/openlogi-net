@@ -1,0 +1,98 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="using:OpenLogi.App.Localization"
+             xmlns:vm="using:OpenLogi.App.ViewModels"
+             x:Class="OpenLogi.App.Controls.ProfileStrip"
+             x:DataType="vm:MainWindowViewModel">
+    <!-- The Buttons tab's profile line: add, manage, then one tile per profile
+         (Default first). Only the tiles scroll; when they don't fit, the two arrows
+         at the right end appear — like a browser's tab strip. -->
+    <UserControl.Styles>
+        <Style Selector="Button.strip, RepeatButton.strip">
+            <Setter Property="Width" Value="36"/>
+            <Setter Property="Height" Value="36"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="CornerRadius" Value="6"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="RepeatButton.strip">
+            <Setter Property="Width" Value="28"/>
+        </Style>
+        <Style Selector="Path.line">
+            <Setter Property="Stroke" Value="{DynamicResource ConnectionBadgeBrush}"/>
+            <Setter Property="StrokeThickness" Value="1.5"/>
+            <Setter Property="StrokeLineCap" Value="Round"/>
+            <Setter Property="StrokeJoin" Value="Round"/>
+            <Setter Property="Width" Value="16"/>
+            <Setter Property="Height" Value="16"/>
+        </Style>
+        <Style Selector="Button.tile">
+            <Setter Property="Width" Value="40"/>
+            <Setter Property="Height" Value="40"/>
+            <Setter Property="Margin" Value="0,0,4,0"/>
+        </Style>
+        <!-- The selected profile wears the accent underline. -->
+        <Style Selector="Border.underline">
+            <Setter Property="Background" Value="Transparent"/>
+        </Style>
+        <Style Selector="Border.underline.sel">
+            <Setter Property="Background" Value="#2563EB"/>
+        </Style>
+    </UserControl.Styles>
+
+    <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto" Margin="16,8,16,0">
+        <Button Grid.Column="0" Classes="strip" Command="{Binding AddAppProfileCommand}"
+                ToolTip.Tip="{loc:Tr AppProfiles_Add}">
+            <Path Classes="line" Data="{StaticResource PlusGeometry}"/>
+        </Button>
+        <Button Grid.Column="1" Classes="strip" Command="{Binding EditAppProfilesCommand}"
+                IsEnabled="{Binding HasAppProfiles}"
+                ToolTip.Tip="{loc:Tr AppProfiles_Edit}">
+            <Path Classes="line" Data="{StaticResource PencilGeometry}"/>
+        </Button>
+        <Border Grid.Column="2" Width="1" Height="24" Margin="8,0,10,0" Background="#338895A5"/>
+
+        <ScrollViewer Grid.Column="3" x:Name="Scroller"
+                      HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled">
+            <ItemsControl x:Name="Tiles" ItemsSource="{Binding AppProfileTiles}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ProfileTileViewModel">
+                        <Button Classes="strip tile" Command="{Binding SelectCommand}" ToolTip.Tip="{Binding Name}">
+                            <Grid RowDefinitions="*,3" Width="40" Height="40">
+                                <Panel Grid.Row="0" Width="24" Height="24" VerticalAlignment="Center">
+                                    <Path Data="{StaticResource WindowsLogoGeometry}" Stretch="Uniform"
+                                          Width="20" Height="20" Fill="{StaticResource WindowsLogoBrush}"
+                                          IsVisible="{Binding IsDefault}"/>
+                                    <Image Source="{Binding Icon}" Width="24" Height="24"
+                                           RenderOptions.BitmapInterpolationMode="HighQuality"
+                                           IsVisible="{Binding HasIcon}"/>
+                                    <Path Classes="line" Data="{StaticResource GenericAppGeometry}" Stretch="Uniform"
+                                          Width="20" Height="20" IsVisible="{Binding ShowGenericIcon}"/>
+                                </Panel>
+                                <Border Grid.Row="1" Classes="underline" Classes.sel="{Binding IsSelected}"
+                                        CornerRadius="1.5" Margin="6,0"/>
+                            </Grid>
+                        </Button>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+
+        <StackPanel Grid.Column="4" x:Name="Arrows" Orientation="Horizontal" IsVisible="False" Margin="6,0,0,0">
+            <RepeatButton x:Name="ScrollLeft" Classes="strip" Click="OnScrollLeft" Delay="300" Interval="120"
+                          ToolTip.Tip="{loc:Tr AppProfiles_ScrollLeft}">
+                <Path Classes="line" Data="{StaticResource ChevronLeftGeometry}"/>
+            </RepeatButton>
+            <RepeatButton x:Name="ScrollRight" Classes="strip" Click="OnScrollRight" Delay="300" Interval="120"
+                          ToolTip.Tip="{loc:Tr AppProfiles_ScrollRight}">
+                <Path Classes="line" Data="{StaticResource ChevronRightGeometry}"/>
+            </RepeatButton>
+        </StackPanel>
+    </Grid>
+</UserControl>

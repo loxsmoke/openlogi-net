@@ -9,7 +9,11 @@ public sealed class DeviceConfig
     public GestureOwner? GestureOwner { get; set; }
     public DeviceIdentity? Identity { get; set; }
     public SortedDictionary<ButtonId, Binding> Bindings { get; set; } = new();
-    public SortedDictionary<string, SortedDictionary<ButtonId, Actions.MouseAction>> PerAppBindings { get; set; } = new(StringComparer.Ordinal);
+    /// <summary>
+    /// Per-application button profiles, keyed by the app's lower-cased exe file name
+    /// (see <see cref="AppProfile.KeyFromPath"/>). <see cref="Bindings"/> is "Default".
+    /// </summary>
+    public SortedDictionary<string, AppProfile> AppProfiles { get; set; } = new(StringComparer.Ordinal);
     public List<uint> DpiPresets { get; set; } = [];
     public uint? Dpi { get; set; }
     public Lighting? Lighting { get; set; }

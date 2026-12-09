@@ -2,6 +2,7 @@ using OpenLogi.Core;
 using OpenLogi.Core.Actions;
 using OpenLogi.Core.Config;
 using OpenLogi.Core.DeviceInfo;
+using OpenLogi.Core.Gestures;
 
 namespace OpenLogi.Tests;
 
@@ -193,7 +194,7 @@ public class ConfigTests
         var cfg = new Config();
         cfg.SetBinding("2b042", ButtonId.Back, new Binding.Single(MouseAction.BrowserBack));
         var body = ConfigCodec.Serialize(cfg);
-        Assert.Contains("schema_version = 3", body);
+        Assert.Contains("schema_version = 4", body);
         Assert.Contains("[devices.2b042.bindings]", body);
         Assert.Contains("Back = \"BrowserBack\"", body);
     }
@@ -287,32 +288,31 @@ public class ConfigTests
     }
 
     [Fact]
-    public void PerAppOverlayTakesPrecedence()
+    public void AppProfileOverrideTakesPrecedence()
     {
         var cfg = new Config();
         cfg.SetBinding("2b042", ButtonId.Back, new Binding.Single(MouseAction.BrowserBack));
         cfg.SetBinding("2b042", ButtonId.Forward, new Binding.Single(MouseAction.BrowserForward));
-        cfg.SetPerAppBinding("2b042", "com.microsoft.VSCode", ButtonId.Back, MouseAction.Undo);
+        cfg.AddAppProfile("2b042", "code.exe", "Visual Studio Code", null);
+        cfg.SetAppOverride("2b042", "code.exe", ButtonId.Back, GestureDirection.Click, MouseAction.Undo);
 
-        var global = cfg.EffectiveBindings("2b042", null);
-        Assert.Equal(new Binding.Single(MouseAction.BrowserBack), global[ButtonId.Back]);
-        Assert.Equal(new Binding.Single(MouseAction.BrowserForward), global[ButtonId.Forward]);
-
-        var vscode = cfg.EffectiveBindings("2b042", "com.microsoft.VSCode");
-        Assert.Equal(new Binding.Single(MouseAction.Undo), vscode[ButtonId.Back]);
-        Assert.Equal(new Binding.Single(MouseAction.BrowserForward), vscode[ButtonId.Forward]);
-
-        var other = cfg.EffectiveBindings("2b042", "com.apple.Safari");
-        Assert.Equal(new Binding.Single(MouseAction.BrowserBack), other[ButtonId.Back]);
+        Assert.Equal(MouseAction.BrowserBack, cfg.EffectiveAction("2b042", null, ButtonId.Back, GestureDirection.Click));
+        Assert.Equal(MouseAction.Undo, cfg.EffectiveAction("2b042", "code.exe", ButtonId.Back, GestureDirection.Click));
+        Assert.Equal(MouseAction.BrowserForward, cfg.EffectiveAction("2b042", "code.exe", ButtonId.Forward, GestureDirection.Click));
+        // An app with no profile gets Default.
+        Assert.Equal(MouseAction.BrowserBack, cfg.EffectiveAction("2b042", "chrome.exe", ButtonId.Back, GestureDirection.Click));
     }
 
     [Fact]
-    public void PerAppBindingRemovalPrunesEmptyApp()
+    public void AppProfileSurvivesHavingNothingStored()
     {
         var cfg = new Config();
-        cfg.SetPerAppBinding("2b042", "com.example.App", ButtonId.Back, MouseAction.Copy);
-        cfg.SetPerAppBinding("2b042", "com.example.App", ButtonId.Back, null);
-        Assert.Empty(cfg.Devices["2b042"].PerAppBindings);
+        cfg.AddAppProfile("2b042", "app.exe", "App", null);
+        cfg.SetAppOverride("2b042", "app.exe", ButtonId.Back, GestureDirection.Click, MouseAction.Copy);
+        // Back to Default's own action: the entry goes, the profile stays.
+        cfg.SetAppOverride("2b042", "app.exe", ButtonId.Back, GestureDirection.Click, Bindings.DefaultBinding(ButtonId.Back));
+        Assert.Empty(cfg.Devices["2b042"].AppProfiles["app.exe"].Overrides);
+        Assert.True(cfg.AppProfiles("2b042").ContainsKey("app.exe"));
     }
 
     [Fact]
