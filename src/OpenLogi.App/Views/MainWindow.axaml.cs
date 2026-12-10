@@ -34,6 +34,8 @@ public partial class MainWindow : Window
     // Guards against stacking dialogs when the close button is clicked repeatedly.
     private bool _exitPromptOpen;
     private bool _startHiddenApplied;
+    // Once the user has dragged the window to a size, it is no longer fitted to the Buttons tab.
+    private bool _userSized;
     private string? _lastTrayUpdateVersion;
     private MainWindowViewModel? _subscribedViewModel;
     private readonly string? _appVersion;
@@ -49,6 +51,63 @@ public partial class MainWindow : Window
         InitTray();
         DataContextChanged += OnDataContextChanged;
         Opened += OnOpened;
+
+        Resized += (_, e) => _userSized |= e.Reason == WindowResizeReason.User;
+        if (this.FindControl<ScrollViewer>("ButtonsScroller") is { } scroller)
+            scroller.PropertyChanged += (_, e) =>
+            {
+                if (e.Property == ScrollViewer.ExtentProperty || e.Property == ScrollViewer.ViewportProperty)
+                    Dispatcher.UIThread.Post(() => FitToButtonsTab(scroller), DispatcherPriority.Background);
+            };
+    }
+
+    /// <summary>
+    /// How much bigger a window must get for content of size <paramref name="extent"/>
+    /// to show in a <paramref name="viewport"/> without scrolling, when the window is
+    /// <paramref name="window"/> now and may be at most <paramref name="max"/>.
+    /// Never negative: the window is only ever grown.
+    /// </summary>
+    public static Size GrowthToFit(Size extent, Size viewport, Size window, Size max)
+    {
+        static double Grow(double extent, double viewport, double window, double max)
+        {
+            var missing = extent - viewport;
+            return missing < 0.5 ? 0 : Math.Max(0, Math.Min(Math.Ceiling(missing), max - window));
+        }
+        return new Size(Grow(extent.Width, viewport.Width, window.Width, max.Width),
+            Grow(extent.Height, viewport.Height, window.Height, max.Height));
+    }
+
+    /// <summary>
+    /// Grow the window until the Buttons tab — the mouse diagram with the button panel
+    /// beside it — shows without scrollbars. What that takes depends on the device's
+    /// picture, on whether its gesture rows are showing and on the language, so it is
+    /// measured from the laid-out tab rather than guessed up front. The window never
+    /// shrinks, never outgrows its screen's working area, and is left alone once the
+    /// user has resized it themselves.
+    /// </summary>
+    private void FitToButtonsTab(ScrollViewer scroller)
+    {
+        if (_userSized || WindowState != WindowState.Normal || !IsVisible || !scroller.IsEffectivelyVisible) return;
+        if (Screens.ScreenFromWindow(this) is not { } screen) return;
+
+        var area = screen.WorkingArea;
+        var scale = screen.Scaling;
+        var frame = FrameSize ?? ClientSize;
+        var chrome = new Size(Math.Max(0, frame.Width - ClientSize.Width), Math.Max(0, frame.Height - ClientSize.Height));
+        var max = new Size(area.Width / scale - chrome.Width, area.Height / scale - chrome.Height);
+        var growth = GrowthToFit(scroller.Extent, scroller.Viewport, ClientSize, max);
+        if (growth.Width <= 0 && growth.Height <= 0) return;
+
+        Width = ClientSize.Width + growth.Width;
+        Height = ClientSize.Height + growth.Height;
+
+        // Keep the grown window on its screen.
+        var right = Position.X + (int)Math.Ceiling((Width + chrome.Width) * scale);
+        var bottom = Position.Y + (int)Math.Ceiling((Height + chrome.Height) * scale);
+        var x = right > area.Right ? Math.Max(area.X, Position.X - (right - area.Right)) : Position.X;
+        var y = bottom > area.Bottom ? Math.Max(area.Y, Position.Y - (bottom - area.Bottom)) : Position.Y;
+        if (x != Position.X || y != Position.Y) Position = new PixelPoint(x, y);
     }
 
     public static string AppTitle(string appName, string? version) =>
@@ -124,7 +183,10 @@ public partial class MainWindow : Window
         return await new ShortcutRecorderWindow(current).ShowDialog<KeyCombo?>(this);
     }
 
-    /// <summary>"Add application" for the profile strip: the apps without a profile yet, or an exe browsed to.</summary>
+    /// <summary>
+    /// "Add application" for the profile strip: the apps without a profile yet, or an exe browsed to.
+    /// The app list is scanned once and kept; the dialog's Rescan button refreshes it.
+    /// </summary>
     private Task<Services.InstalledApp?> PickAppAsync(IReadOnlyCollection<string> existingKeys) =>
         new AppPickerWindow(new AppPickerViewModel(existingKeys, Services.InstalledApps.ScanAsync))
             .ShowDialog<Services.InstalledApp?>(this);

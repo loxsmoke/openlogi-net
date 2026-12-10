@@ -27,6 +27,16 @@ public sealed partial class ProfileTileViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(HasIcon), nameof(ShowGenericIcon))]
     private Bitmap? _icon;
 
+    /// <summary>
+    /// Full path of the app's exe, shown under the name in the tooltip; null for
+    /// Default, and for a packaged app until its package has been looked up.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasPath))]
+    private string? _path;
+
+    public bool HasPath => !string.IsNullOrEmpty(Path);
+
     [ObservableProperty]
     private bool _isSelected;
 

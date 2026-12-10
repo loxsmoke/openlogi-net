@@ -1381,6 +1381,14 @@
     <value>Same as Default</value>
     <comment>Buttons tab: tooltip of the small Windows icon beside an assignment an app profile takes from the Default profile.</comment>
   </data>
+  <data name="AppProfiles_ResetGesturesToDefault" xml:space="preserve">
+    <value>Reset gestures to Default</value>
+    <comment>Buttons tab: tooltip of the small reset arrow beside the Gestures dropdown; clicking it puts all four swipes of the selected button back to the Default profile's.</comment>
+  </data>
+  <data name="AppProfiles_ResetToDefault" xml:space="preserve">
+    <value>Reset to Default</value>
+    <comment>Buttons tab: tooltip of the small reset arrow beside an assignment an app profile stores itself; clicking it puts the assignment back to the Default profile's.</comment>
+  </data>
   <data name="AppPicker_Title" xml:space="preserve">
     <value>Add application</value>
     <comment>Add-application dialog: window title.</comment>
@@ -1392,6 +1400,10 @@
   <data name="AppPicker_Browse" xml:space="preserve">
     <value>Browse…</value>
     <comment>Add-application dialog: button that opens a file picker for an .exe.</comment>
+  </data>
+  <data name="AppPicker_Rescan" xml:space="preserve">
+    <value>Rescan</value>
+    <comment>Add-application dialog: button that lists the installed applications afresh (the list is otherwise kept from the first time the dialog was opened).</comment>
   </data>
   <data name="AppPicker_Loading" xml:space="preserve">
     <value>Looking for applications…</value>

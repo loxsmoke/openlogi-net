@@ -29,6 +29,13 @@
             <Setter Property="Width" Value="16"/>
             <Setter Property="Height" Value="16"/>
         </Style>
+        <!-- Disabled (the pencil with nothing to manage): a dimmed icon, no grey box. -->
+        <Style Selector="Button.strip:disabled /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent"/>
+        </Style>
+        <Style Selector="Button.strip:disabled Path.line">
+            <Setter Property="Opacity" Value="0.35"/>
+        </Style>
         <Style Selector="Button.tile">
             <Setter Property="Width" Value="40"/>
             <Setter Property="Height" Value="40"/>
@@ -43,13 +50,15 @@
         </Style>
     </UserControl.Styles>
 
-    <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto" Margin="16,8,16,0">
+    <!-- No left margin: the tab content starts flush with the tab header text, so the
+         "+" button's left edge sits under the "Buttons" title. (A negative margin
+         gets clipped by the tab's content area.) -->
+    <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto" Margin="0,8,16,0">
         <Button Grid.Column="0" Classes="strip" Command="{Binding AddAppProfileCommand}"
                 ToolTip.Tip="{loc:Tr AppProfiles_Add}">
             <Path Classes="line" Data="{StaticResource PlusGeometry}"/>
         </Button>
         <Button Grid.Column="1" Classes="strip" Command="{Binding EditAppProfilesCommand}"
-                IsEnabled="{Binding HasAppProfiles}"
                 ToolTip.Tip="{loc:Tr AppProfiles_Edit}">
             <Path Classes="line" Data="{StaticResource PencilGeometry}"/>
         </Button>
@@ -63,7 +72,15 @@
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:ProfileTileViewModel">
-                        <Button Classes="strip tile" Command="{Binding SelectCommand}" ToolTip.Tip="{Binding Name}">
+                        <Button Classes="strip tile" Command="{Binding SelectCommand}">
+                            <!-- The app's name, and under it the path of its exe. -->
+                            <ToolTip.Tip>
+                                <StackPanel Spacing="2">
+                                    <TextBlock Text="{Binding Name}"/>
+                                    <TextBlock Text="{Binding Path}" Opacity="0.65" TextWrapping="Wrap"
+                                               IsVisible="{Binding HasPath}"/>
+                                </StackPanel>
+                            </ToolTip.Tip>
                             <Grid RowDefinitions="*,3" Width="40" Height="40">
                                 <Panel Grid.Row="0" Width="24" Height="24" VerticalAlignment="Center">
                                     <Path Data="{StaticResource WindowsLogoGeometry}" Stretch="Uniform"

@@ -46,9 +46,11 @@ public class AppProfileUiTests
     public async Task PickerFiltersBySearchAndPassesExistingKeysToTheScan()
     {
         IReadOnlyCollection<string>? asked = null;
-        var vm = new AppPickerViewModel(["chrome.exe"], keys =>
+        var rescans = new List<bool>();
+        var vm = new AppPickerViewModel(["chrome.exe"], (keys, rescan) =>
         {
             asked = keys;
+            rescans.Add(rescan);
             return Task.FromResult<IReadOnlyList<InstalledApp>>([App("code.exe", "Visual Studio Code"), App("blender.exe", "Blender")]);
         });
         Assert.True(vm.IsLoading);
@@ -62,8 +64,20 @@ public class AppProfileUiTests
         vm.Search = "blen";
         Assert.Equal(["blender.exe"], vm.Apps.Select(a => a.AppKey));
 
+        // Only the displayed name is searched: not the path (C:\apps\…) or the exe name.
+        vm.Search = "apps";
+        Assert.True(vm.IsEmpty);
+        vm.Search = "code.exe";
+        Assert.True(vm.IsEmpty);
+
         vm.Search = "nothing matches";
         Assert.True(vm.IsEmpty);
+
+        // Opening reuses the list already in memory; only Rescan asks for a fresh one.
+        vm.Search = "";
+        await vm.RescanCommand.ExecuteAsync(null);
+        Assert.Equal([false, true], rescans);
+        Assert.Equal(2, vm.Apps.Count);
     }
 
     // ── Profiles dialog ──────────────────────────────────────────────────────
@@ -171,6 +185,43 @@ public class AppProfileUiTests
         Assert.False(MainWindowViewModel.ClickEditRoutesToGesture(cfg, "dev", ButtonId.Back));
     }
 
+    [Fact]
+    public void ResetButtonPutsAnAppAssignmentBackToDefaultsAndDropsItsEntry()
+    {
+        var cfg = new Config();
+        cfg.AddAppProfile("dev", "chrome.exe", "Chrome", null);
+        cfg.SetAppOverride("dev", "chrome.exe", ButtonId.Back, GestureDirection.Click, Action.PrevTab);
+        var fallback = cfg.DefaultAction("dev", ButtonId.Back, GestureDirection.Click);
+
+        // The owner's wiring in miniature: an edit is stored, then the markers are refreshed.
+        ButtonBindingViewModel? editor = null;
+        void Refresh()
+        {
+            editor!.DefaultAction = fallback;
+            editor.UsesDefault = cfg.AppOverride("dev", "chrome.exe", ButtonId.Back, GestureDirection.Click) is null;
+        }
+        editor = new ButtonBindingViewModel(ButtonId.Back, Action.PrevTab, ButtonBindingViewModel.Catalog,
+            (button, action) =>
+            {
+                cfg.SetAppOverride("dev", "chrome.exe", button, GestureDirection.Click, action);
+                Refresh();
+            });
+        Refresh();
+        Assert.True(editor.CanResetToDefault);
+
+        editor.ResetToDefaultCommand.Execute(null);
+
+        Assert.Equal(fallback, editor.Selected.Action);
+        Assert.Null(cfg.AppOverride("dev", "chrome.exe", ButtonId.Back, GestureDirection.Click));
+        Assert.True(editor.UsesDefault);
+        Assert.False(editor.CanResetToDefault);
+
+        // Editing Default itself: there is nothing to reset to.
+        editor.DefaultAction = null;
+        editor.UsesDefault = false;
+        Assert.False(editor.CanResetToDefault);
+    }
+
     // ── Packaged-app manifest ────────────────────────────────────────────────
 
     private const string Manifest = """
@@ -195,5 +246,38 @@ public class AppProfileUiTests
         Assert.Null(PackagedApps.ExecutableFor(Manifest, "Web"));     // web-hosted: no executable
         Assert.Null(PackagedApps.ExecutableFor(Manifest, "Missing"));
         Assert.Null(PackagedApps.ExecutableFor("not xml", "App"));
+    }
+
+    [Fact]
+    public void WindowGrowsJustEnoughToShowTheButtonsTabWithoutScrolling()
+    {
+        var window = new Avalonia.Size(900, 600);
+        var max = new Avalonia.Size(1900, 1000);
+        var viewport = new Avalonia.Size(880, 420);
+
+        // Fits already: nothing to do (and never shrink).
+        Assert.Equal(default, OpenLogi.App.Views.MainWindow.GrowthToFit(new(700, 400), viewport, window, max));
+        // Too wide and too tall: grow by what is missing.
+        Assert.Equal(new Avalonia.Size(60, 81),
+            OpenLogi.App.Views.MainWindow.GrowthToFit(new(940, 500.2), viewport, window, max));
+        // Never past the screen.
+        Assert.Equal(new Avalonia.Size(1000, 400),
+            OpenLogi.App.Views.MainWindow.GrowthToFit(new(5000, 5000), viewport, window, max));
+    }
+
+    [Fact]
+    public void LogoContentBoundsIgnoreTheTransparentMargin()
+    {
+        // 8x6 image, rows padded to 40 bytes; a glyph at x 2..4, y 1..3.
+        const int width = 8, height = 6, stride = 40;
+        var pixels = new byte[stride * height];
+        void SetAlpha(int x, int y, byte alpha) => pixels[y * stride + x * 4 + 3] = alpha;
+
+        Assert.Null(PackagedApps.ContentBounds(pixels, width, height, stride)); // nothing visible
+
+        SetAlpha(2, 1, 255);
+        SetAlpha(4, 3, 200);
+        SetAlpha(7, 5, 4); // a shadow's faint edge: not content
+        Assert.Equal(new Avalonia.PixelRect(2, 1, 3, 3), PackagedApps.ContentBounds(pixels, width, height, stride));
     }
 }

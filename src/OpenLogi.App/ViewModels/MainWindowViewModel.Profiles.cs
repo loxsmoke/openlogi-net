@@ -25,6 +25,7 @@ public partial class MainWindowViewModel
 
     /// <summary>Whether any app profile exists (the pencil has something to manage).</summary>
     [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(EditAppProfilesCommand))]
     private bool _hasAppProfiles;
 
     /// <summary>Opens the "Add application" dialog. Installed by the window; null until then.</summary>
@@ -47,9 +48,10 @@ public partial class MainWindowViewModel
         AppProfileTiles.Add(new ProfileTileViewModel(null, null, SelectAppProfile));
         foreach (var (key, profile) in OrderedAppProfiles(_config.AppProfiles(configKey)))
         {
-            var tile = new ProfileTileViewModel(key, profile.Name, SelectAppProfile);
+            var tile = new ProfileTileViewModel(key, profile.Name, SelectAppProfile) { Path = profile.Path };
             AppProfileTiles.Add(tile);
             _ = LoadTileIconAsync(tile, profile);
+            _ = LoadTilePathAsync(tile, profile);
         }
         HasAppProfiles = AppProfileTiles.Count > 1;
         SelectedAppProfile = AppProfileTiles.FirstOrDefault(t => t.AppKey == selectKey && selectKey is not null)
@@ -69,6 +71,14 @@ public partial class MainWindowViewModel
     {
         if (tile.AppKey is not { } key) return;
         tile.Icon = await AppIconCache.ForProfileAsync(key, profile);
+    }
+
+    /// <summary>A packaged app's profile stores its package, not a path: ask the package where its exe is.</summary>
+    private static async Task LoadTilePathAsync(ProfileTileViewModel tile, AppProfile profile)
+    {
+        if (tile.AppKey is not { } key || tile.HasPath || profile.Package is not { } family) return;
+        try { tile.Path = await Task.Run(() => PackagedApps.ExePathAsync(family, key)); }
+        catch { /* no path line in the tooltip */ }
     }
 
     private void ClearAppProfileTiles()
@@ -115,32 +125,75 @@ public partial class MainWindowViewModel
     /// <summary>
     /// Set every editor's "same as Default" flag: true where the edited app profile
     /// stores nothing for that assignment. All false while Default is being edited.
+    /// Also hands each editor Default's action for its slot (the reset button's
+    /// target), and tells each diagram button whether all it does is Default's.
     /// </summary>
     private void RefreshUsesDefault(string configKey)
     {
         var app = EditAppKey;
+        var gestureButtons = _config.GestureButtons(configKey);
         bool Follows(ButtonId button, GestureDirection direction) =>
             app is not null && _config.AppOverride(configKey, app, button, direction) is null;
+        void Mark(ActionPickerEditor editor, ButtonId button, GestureDirection direction)
+        {
+            editor.DefaultAction = app is null ? null : _config.DefaultAction(configKey, button, direction);
+            editor.UsesDefault = Follows(button, direction);
+        }
 
         foreach (var (button, vm) in _bindings)
         {
             if (vm.Directions is { } directions)
             {
                 foreach (var d in directions)
-                    d.UsesDefault = Follows(button, d.Direction);
+                    Mark(d, button, d.Direction);
                 vm.UsesDefault = directions.All(d => d.UsesDefault);
+                vm.AllUseDefault = vm.UsesDefault;
             }
             else
             {
-                vm.UsesDefault = Follows(button, GestureDirection.Click);
+                Mark(vm, button, GestureDirection.Click);
+                // The swipes count only while the button gestures — otherwise they do nothing.
+                var swipes = gestureButtons.Contains(button);
+                vm.AllUseDefault = vm.UsesDefault && GestureDirectionExtensions.All.All(d =>
+                    d == GestureDirection.Click || !swipes || Follows(button, d));
             }
         }
         if (SelectedGestureOwner?.Button is { } owner)
         {
-            if (GestureClick is { } click) click.UsesDefault = Follows(owner, GestureDirection.Click);
+            if (GestureClick is { } click) Mark(click, owner, GestureDirection.Click);
             foreach (var d in GestureDirections)
-                d.UsesDefault = Follows(owner, d.Direction);
+                Mark(d, owner, d.Direction);
         }
+        GesturesUseDefault = GestureDirections.Count > 0 && GestureDirections.All(d => d.UsesDefault);
+        CanResetGesturesToDefault = GestureDirections.Any(d => d.CanResetToDefault);
+    }
+
+    /// <summary>
+    /// Whether all four swipes of the selected button are Default's in the edited app
+    /// profile (the Windows icon beside the Gestures dropdown). False while Default is edited.
+    /// </summary>
+    [ObservableProperty]
+    private bool _gesturesUseDefault;
+
+    /// <summary>Whether the edited app profile stores any swipe of the selected button (shows the reset arrow).</summary>
+    [ObservableProperty]
+    private bool _canResetGesturesToDefault;
+
+    /// <summary>
+    /// The reset arrow beside the Gestures dropdown: put every swipe of the selected
+    /// button back to Default's (its click is left alone — that row has its own
+    /// arrow). The whole reset is one undo step.
+    /// </summary>
+    [RelayCommand]
+    private void ResetGesturesToDefault()
+    {
+        if (!CanResetGesturesToDefault) return;
+        _suppressGesturePanel = true;
+        foreach (var vm in GestureDirections.ToList())
+            vm.ResetToDefaultCommand.Execute(null); // a no-op for a swipe that is already Default's
+        SelectedGestureCategory = MatchGestureCategory();
+        _suppressGesturePanel = false;
+        PushGestureUndo();
     }
 
     /// <summary>
@@ -199,7 +252,7 @@ public partial class MainWindowViewModel
     }
 
     /// <summary>The pencil on the strip: list the profiles; delete one, reset it to Default, or copy another into it.</summary>
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(HasAppProfiles))]
     private async Task EditAppProfilesAsync()
     {
         if (SelectedDevice?.ConfigKey is not { } ck || ProfilesEditor is not { } open) return;

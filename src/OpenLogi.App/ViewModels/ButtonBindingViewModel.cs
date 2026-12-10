@@ -206,8 +206,31 @@ public abstract partial class ActionPickerEditor : ObservableObject
     /// seed and edit; always false while Default itself is being edited.
     /// </summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ClickUsesDefault))]
+    [NotifyPropertyChangedFor(nameof(ClickUsesDefault), nameof(CanResetToDefault))]
     private bool _usesDefault;
+
+    /// <summary>
+    /// What the Default profile does for this assignment — the reset button's target.
+    /// Set by the owner alongside <see cref="UsesDefault"/>; <c>null</c> while Default
+    /// itself is being edited (nothing to reset to).
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanResetToDefault))]
+    private CoreAction? _defaultAction;
+
+    /// <summary>Whether the edited app profile stores its own action here (shows the reset button).</summary>
+    public bool CanResetToDefault => DefaultAction is not null && !UsesDefault;
+
+    /// <summary>
+    /// Put this assignment back to Default's action. Goes through the ordinary edit
+    /// path, where storing Default's own action drops the app profile's entry.
+    /// </summary>
+    [RelayCommand]
+    private void ResetToDefault()
+    {
+        if (CanResetToDefault && DefaultAction is { } action)
+            Apply(action);
+    }
 
     /// <summary>
     /// <see cref="UsesDefault"/> for an editor that is one plain click — false for the
@@ -481,6 +504,14 @@ public sealed partial class ButtonBindingViewModel : ActionPickerEditor
     /// </summary>
     [ObservableProperty]
     private string? _gestureSummary;
+
+    /// <summary>
+    /// Whether everything this button does in the edited app profile is Default's: its
+    /// click and, while it gestures, all four swipes. Drives the Windows icon on the
+    /// diagram label. Set by the owner; always false while Default itself is being edited.
+    /// </summary>
+    [ObservableProperty]
+    private bool _allUseDefault;
 
     public ButtonBindingViewModel(
         ButtonId button, CoreAction current, IReadOnlyList<ActionChoice> choices,
