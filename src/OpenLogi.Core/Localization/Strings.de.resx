@@ -1356,6 +1356,14 @@
     <value>Wie im Standardprofil</value>
     <comment>EN: Same as Default</comment>
   </data>
+  <data name="AppProfiles_ResetGesturesToDefault" xml:space="preserve">
+    <value>Gesten auf Standardprofil zurücksetzen</value>
+    <comment>EN: Reset gestures to Default</comment>
+  </data>
+  <data name="AppProfiles_ResetToDefault" xml:space="preserve">
+    <value>Auf Standardprofil zurücksetzen</value>
+    <comment>EN: Reset to Default</comment>
+  </data>
   <data name="AppPicker_Title" xml:space="preserve">
     <value>Anwendung hinzufügen</value>
     <comment>EN: Add application</comment>
@@ -1367,6 +1375,10 @@
   <data name="AppPicker_Browse" xml:space="preserve">
     <value>Durchsuchen…</value>
     <comment>EN: Browse…</comment>
+  </data>
+  <data name="AppPicker_Rescan" xml:space="preserve">
+    <value>Neu suchen</value>
+    <comment>EN: Rescan</comment>
   </data>
   <data name="AppPicker_Loading" xml:space="preserve">
     <value>Anwendungen werden gesucht…</value>

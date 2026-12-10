@@ -8,7 +8,8 @@ namespace OpenLogi.App.Services;
 /// <summary>
 /// One application the profile picker can offer. <see cref="AppKey"/> is what a
 /// running program is matched by (<see cref="AppProfile.KeyFromPath"/>);
-/// <see cref="Path"/> or <see cref="Package"/> says where its icon comes from.
+/// <see cref="Path"/> is the full path of its exe; a packaged app also has
+/// <see cref="Package"/>, and its icon comes from the package rather than the exe.
 /// </summary>
 public sealed record InstalledApp(string AppKey, string Name, string? Path, string? Package, Bitmap? Icon);
 
@@ -20,16 +21,25 @@ public static class InstalledApps
 {
     private const int IconSize = 48;
 
+    /// <summary>The last scan's full list (nothing left out), kept for the session.</summary>
+    private static IReadOnlyList<InstalledApp>? _cached;
+
     /// <summary>
-    /// Scan all three sources (off the UI thread) and merge them, leaving out
-    /// <paramref name="excludeKeys"/> — the apps that already have a profile.
+    /// The apps of all three sources, merged, leaving out <paramref name="excludeKeys"/>
+    /// — the apps that already have a profile. The scan (off the UI thread) runs the
+    /// first time and when <paramref name="rescan"/> is set; otherwise the list of the
+    /// last scan is reused, so an app installed or started since needs a rescan to show.
     /// </summary>
-    public static async Task<IReadOnlyList<InstalledApp>> ScanAsync(IReadOnlyCollection<string> excludeKeys)
+    public static async Task<IReadOnlyList<InstalledApp>> ScanAsync(IReadOnlyCollection<string> excludeKeys, bool rescan)
     {
-        var packaged = Task.Run(PackagedApps.ScanAsync);
-        var shortcuts = RunSta(ScanStartMenu);
-        var running = Task.Run(ScanRunning);
-        return Merge(await packaged, await shortcuts, await running, excludeKeys);
+        if (rescan || _cached is not { } all)
+        {
+            var packaged = Task.Run(PackagedApps.ScanAsync);
+            var shortcuts = RunSta(ScanStartMenu);
+            var running = Task.Run(ScanRunning);
+            _cached = all = Merge(await packaged, await shortcuts, await running, excludeKeys: []);
+        }
+        return excludeKeys.Count == 0 ? all : [.. all.Where(a => !excludeKeys.Contains(a.AppKey))];
     }
 
     /// <summary>

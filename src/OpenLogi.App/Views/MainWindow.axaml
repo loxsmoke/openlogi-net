@@ -47,6 +47,30 @@
             <Setter Property="Stretch" Value="Uniform"/>
             <Setter Property="Fill" Value="{StaticResource WindowsLogoBrush}"/>
         </Style>
+        <!-- The small reset arrow that takes the Windows logo's place beside an
+             assignment the app profile stores itself. Same 18px footprint as the
+             logo, so a row doesn't shift when one swaps for the other. -->
+        <Style Selector="Button.resetToDefault">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="6,3,0,3"/>
+            <Setter Property="MinWidth" Value="0"/>
+            <Setter Property="MinHeight" Value="0"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Opacity" Value="0.65"/>
+        </Style>
+        <Style Selector="Button.resetToDefault:pointerover">
+            <Setter Property="Opacity" Value="1"/>
+        </Style>
+        <Style Selector="Button.resetToDefault Path">
+            <Setter Property="Width" Value="12"/>
+            <Setter Property="Height" Value="12"/>
+            <Setter Property="Stretch" Value="Uniform"/>
+            <Setter Property="StrokeThickness" Value="1.4"/>
+            <Setter Property="StrokeLineCap" Value="Round"/>
+            <Setter Property="StrokeJoin" Value="Round"/>
+            <Setter Property="Stroke" Value="{Binding $parent[Button].Foreground}"/>
+        </Style>
     </Window.Styles>
 
     <!-- Shared templates for the grouped action pickers: a plain row per action,
@@ -125,6 +149,12 @@
                         ToolTip.Tip="{loc:Tr AppProfiles_SameAsDefault}">
                     <Path Data="{StaticResource WindowsLogoGeometry}"/>
                 </Border>
+                <!-- App profile: this assignment is its own; put it back to Default's -->
+                <Button Grid.Column="2" Classes="resetToDefault" IsVisible="{Binding CanResetToDefault}"
+                        Command="{Binding ResetToDefaultCommand}"
+                        ToolTip.Tip="{loc:Tr AppProfiles_ResetToDefault}">
+                    <Path Data="{StaticResource ResetArrowGeometry}"/>
+                </Button>
                 <!-- Re-record (or clear) the chord; only while the Keyboard Shortcut row is selected -->
                 <Button Grid.Column="3" Content="{loc:Tr Shortcut_Change}" Margin="6,0,0,0" Padding="8,4"
                         Command="{Binding ChangeShortcutCommand}" IsVisible="{Binding IsShortcutAssigned}"/>
@@ -383,7 +413,8 @@
                   <DockPanel>
                     <!-- Application profiles: which profile the diagram and panel below edit -->
                     <ctrl:ProfileStrip DockPanel.Dock="Top"/>
-                    <ScrollViewer HorizontalScrollBarVisibility="Auto">
+                    <!-- The window grows to fit this without scrolling: see FitToButtonsTab -->
+                    <ScrollViewer x:Name="ButtonsScroller" HorizontalScrollBarVisibility="Auto">
                       <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Top">
                         <!-- Top-aligned so a growing/shrinking Gestures panel never re-centres the mouse -->
                         <Panel Margin="16" HorizontalAlignment="Center" VerticalAlignment="Top"
@@ -448,7 +479,7 @@
                                                                    TextAlignment="Right"/>
                                                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                                                             <Border Classes="sameAsDefault" Padding="0,0,5,0"
-                                                                    IsVisible="{Binding Binding.UsesDefault}"
+                                                                    IsVisible="{Binding Binding.AllUseDefault}"
                                                                     ToolTip.Tip="{loc:Tr AppProfiles_SameAsDefault}">
                                                                 <Path Data="{StaticResource WindowsLogoGeometry}"/>
                                                             </Border>
@@ -508,6 +539,13 @@
                                                                         ToolTip.Tip="{loc:Tr AppProfiles_SameAsDefault}">
                                                                     <Path Data="{StaticResource WindowsLogoGeometry}"/>
                                                                 </Border>
+                                                                <!-- …or its own: put it back to Default's -->
+                                                                <Button Classes="resetToDefault"
+                                                                        IsVisible="{Binding Binding.CanResetToDefault}"
+                                                                        Command="{Binding Binding.ResetToDefaultCommand}"
+                                                                        ToolTip.Tip="{loc:Tr AppProfiles_ResetToDefault}">
+                                                                    <Path Data="{StaticResource ResetArrowGeometry}"/>
+                                                                </Button>
                                                             </StackPanel>
                                                             <!-- Single-action buttons: one picker, grouped by category -->
                                                             <ListBox IsVisible="{Binding !Binding.IsGesture}"
@@ -559,6 +597,12 @@
                                                                                     ToolTip.Tip="{loc:Tr AppProfiles_SameAsDefault}">
                                                                                 <Path Data="{StaticResource WindowsLogoGeometry}"/>
                                                                             </Border>
+                                                                            <Button Grid.Column="2" Classes="resetToDefault"
+                                                                                    IsVisible="{Binding CanResetToDefault}"
+                                                                                    Command="{Binding ResetToDefaultCommand}"
+                                                                                    ToolTip.Tip="{loc:Tr AppProfiles_ResetToDefault}">
+                                                                                <Path Data="{StaticResource ResetArrowGeometry}"/>
+                                                                            </Button>
                                                                             <Button Grid.Column="3" Content="{loc:Tr Shortcut_Change}" Margin="4,0,0,0" Padding="6,3"
                                                                                     Command="{Binding ChangeShortcutCommand}" IsVisible="{Binding IsShortcutAssigned}"/>
                                                                         </Grid>
@@ -617,7 +661,19 @@
                                                TextWrapping="Wrap" Opacity="0.6" FontSize="12"
                                                IsVisible="{Binding GestureUnavailableForSelected}"/>
                                     <!-- Gesture set preset; "Disabled" turns this button's swipes off -->
-                                    <Grid ColumnDefinitions="116,*" Margin="0,3" IsVisible="{Binding GestureRowsVisible}">
+                                    <Grid ColumnDefinitions="116,*,Auto" Margin="0,3" IsVisible="{Binding GestureRowsVisible}">
+                                        <!-- App profile: all four swipes are Default's… -->
+                                        <Border Grid.Column="2" Classes="sameAsDefault" IsVisible="{Binding GesturesUseDefault}"
+                                                ToolTip.Tip="{loc:Tr AppProfiles_SameAsDefault}">
+                                            <Path Data="{StaticResource WindowsLogoGeometry}"/>
+                                        </Border>
+                                        <!-- …or some are its own: put all of them back to Default's -->
+                                        <Button Grid.Column="2" Classes="resetToDefault"
+                                                IsVisible="{Binding CanResetGesturesToDefault}"
+                                                Command="{Binding ResetGesturesToDefaultCommand}"
+                                                ToolTip.Tip="{loc:Tr AppProfiles_ResetGesturesToDefault}">
+                                            <Path Data="{StaticResource ResetArrowGeometry}"/>
+                                        </Button>
                                         <TextBlock Text="{loc:Tr Main_Gestures}" VerticalAlignment="Center"/>
                                         <ComboBox Grid.Column="1" HorizontalAlignment="Stretch"
                                                   ItemsSource="{Binding GestureCategories}"

@@ -34,6 +34,9 @@
             <StreamGeometry x:Key="PencilGeometry">M2.2,13.8 L3,10.6 L11,2.6 L13.4,5 L5.4,13 Z M9.4,4.2 L11.8,6.6</StreamGeometry>
             <StreamGeometry x:Key="ChevronLeftGeometry">M10,3 L5,8 L10,13</StreamGeometry>
             <StreamGeometry x:Key="ChevronRightGeometry">M6,3 L11,8 L6,13</StreamGeometry>
+            <!-- Counter-clockwise "back to the original" arrow (stroked): resets one
+                 app-profile assignment to Default's. -->
+            <StreamGeometry x:Key="ResetArrowGeometry">M2,2.5 V6 H5.5 M3.2,10.2 A5.6,5.6 0 1 0 4.5,4 L2,6</StreamGeometry>
             <SolidColorBrush x:Key="WindowsLogoBrush" Color="#0078D4"/>
         </ResourceDictionary>
     </Application.Resources>
