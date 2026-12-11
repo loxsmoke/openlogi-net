@@ -184,7 +184,7 @@ OpenLogi.Cli camera [get | set <name> <value>] [--id <id>]   # read or set webca
 OpenLogi.Cli snapshot <out.png> [--id <id>]                  # save one webcam frame as PNG
 ```
 
-Run with no arguments to default to `list`. Additional diagnostic subcommands
+Run with no arguments to default to `list`, or pass `--help` to show command usage. Additional diagnostic subcommands
 (profile dump/copy, per-key color, effects) are available — see
 [`src/OpenLogi.Cli/Program.cs`](src/OpenLogi.Cli/Program.cs).
 
