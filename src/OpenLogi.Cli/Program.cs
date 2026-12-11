@@ -11,8 +11,14 @@ if (args.Contains("--rx"))
 }
 var command = args.Length > 0 ? args[0] : "list";
 
+const string usage = "Available: list, diag, controls, assets, light <RRGGBB>, hosts, kbinfo, bright <0-100>, kbmode <onboard|host>, effect <idx> [params hex...], v10probe, camera [get|set <name> <value>] [--id <id>], snapshot <out.png> [--id <id>]";
+
 switch (command)
 {
+    case "--help":
+    case "-h":
+        Console.WriteLine(usage);
+        return 0;
     case "list":
         await Commands.ListAsync();
         break;
@@ -96,7 +102,7 @@ switch (command)
     case "snapshot":
         return await Commands.SnapshotAsync(args[1..]);
     default:
-        Console.Error.WriteLine($"unknown command '{command}'. Available: list, diag, controls, assets, light <RRGGBB>, hosts, kbinfo, bright <0-100>, kbmode <onboard|host>, effect <idx> [params hex...], v10probe, camera [get|set <name> <value>] [--id <id>], snapshot <out.png> [--id <id>]");
+        Console.Error.WriteLine($"unknown command '{command}'. {usage}");
         return 1;
 }
 
