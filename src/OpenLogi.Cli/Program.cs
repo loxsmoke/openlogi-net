@@ -1,6 +1,71 @@
 // Minimal CLI entry point (a richer System.CommandLine surface is a later polish).
 // Command handlers live in the Commands.*.cs partials; Scan.cs holds the shared
 // enumeration entry.
+
+// The help text: every command in the switch below, in the order and wording of the
+// "CLI usage" section of README.md. Keep the three in step.
+const string usage = """
+    Usage: OpenLogi.Cli [command] [arguments]
+
+    Commands (list is the default):
+      list                      enumerate receivers, paired devices, and webcams
+      diag                      dump HID++ feature tables per device
+      hosts                     list paired hosts on multi-host devices
+      kbinfo                    keyboard brightness and RGB effect inventory
+      light <RRGGBB>            set device lighting to a solid color
+      v10probe                  identify HID++ 1.0 devices and dump legacy registers
+      camera [get | set <name> <value>] [--id <id>]   read or set webcam controls
+      snapshot <out.png> [--id <id>]   save one webcam frame as PNG
+
+    Inspection diagnostics:
+      controls                  dump the reprogrammable-controls (0x1b04) table per device
+      assets                    fetch each device's render image into the cache and print its path
+
+    Lighting diagnostics:
+      bright <0-100>            set backlight brightness (100 if omitted)
+      effect <index> [hex ...]  apply a built-in RGB effect; kbinfo lists the indexes
+      perkey [RRGGBB]           set every key to one color
+      setkey <zone> [RRGGBB]    color a single key zone
+      zoneprobe [start]         light 8 consecutive key zones in distinct colors
+      anim [breathing | cycle] [RRGGBB]   run a breathing or color-cycle animation
+
+    Onboard-profile diagnostics:
+      kbmode <onboard | host>   switch between onboard-profile and host mode
+      profiles [n]              show onboard profile info; with n, switch to profile n
+      dumpprofile [sector]      hex-dump an onboard memory sector (default 1)
+      crccheck [sector]         verify a sector's stored CRC (default 1)
+      writeprofile [sector]     rewrite a sector unchanged to test writing (default 3)
+      copyprofile <src> <dst>   copy one sector over another
+      patchprofile <sector> <offset> <hex ...>   overwrite bytes inside a sector
+
+    Receiver and raw HID++ diagnostics:
+      pair [seconds]            open a Unifying/LIGHTSPEED pairing window (default 60 s)
+      powerprobe                read the hidden power-modes feature (0x1830)
+      powerset [mode]           experimental: set a power mode through 0x1830
+      rawfeat <feature> <fn> [hex ...]   call any HID++ 2.0 feature function
+
+    Options:
+      --rx                      scan receivers only, skipping directly connected devices
+      -h, --help                show this help
+
+    Sector numbers, profile numbers, and effect indexes are decimal; zone ids, offsets,
+    power modes, feature ids, function numbers, and byte values are hex.
+
+    The diagnostic commands are development probes: most act on every connected device
+    that supports them, and argument checking is minimal. writeprofile, copyprofile, and
+    patchprofile rewrite the device's onboard profile memory; powerset and rawfeat send
+    raw requests whose effect depends on the device.
+    """;
+
+// `--help` / `-h` anywhere in the args prints the usage and exits before any command
+// runs: handlers fall back to a default when an argument doesn't parse (`bright` sets
+// 100, `kbmode` switches to onboard), so a help flag must never reach them.
+if (args.Contains("--help") || args.Contains("-h"))
+{
+    Console.WriteLine(usage);
+    return 0;
+}
+
 // `--rx` anywhere in the args scopes every enumeration to receiver nodes only,
 // skipping the ping timeouts of direct devices (Yeti, BLE mice) — the sweep drops
 // from ~8-10 s to ~1-2 s, which matters when racing a parked keyboard's wake window.
@@ -11,14 +76,8 @@ if (args.Contains("--rx"))
 }
 var command = args.Length > 0 ? args[0] : "list";
 
-const string usage = "Available: list, diag, controls, assets, light <RRGGBB>, hosts, kbinfo, bright <0-100>, kbmode <onboard|host>, effect <idx> [params hex...], v10probe, camera [get|set <name> <value>] [--id <id>], snapshot <out.png> [--id <id>]";
-
 switch (command)
 {
-    case "--help":
-    case "-h":
-        Console.WriteLine(usage);
-        return 0;
     case "list":
         await Commands.ListAsync();
         break;
@@ -102,7 +161,9 @@ switch (command)
     case "snapshot":
         return await Commands.SnapshotAsync(args[1..]);
     default:
-        Console.Error.WriteLine($"unknown command '{command}'. {usage}");
+        Console.Error.WriteLine($"unknown command '{command}'.");
+        Console.Error.WriteLine();
+        Console.Error.WriteLine(usage);
         return 1;
 }
 
