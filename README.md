@@ -184,9 +184,50 @@ OpenLogi.Cli camera [get | set <name> <value>] [--id <id>]   # read or set webca
 OpenLogi.Cli snapshot <out.png> [--id <id>]                  # save one webcam frame as PNG
 ```
 
-Run with no arguments to default to `list`, or pass `--help` to show command usage. Additional diagnostic subcommands
-(profile dump/copy, per-key color, effects) are available — see
-[`src/OpenLogi.Cli/Program.cs`](src/OpenLogi.Cli/Program.cs).
+Run with no arguments to default to `list`, or pass `--help` or `-h` to show
+command usage. Add `--rx` to scan receivers only, skipping directly connected
+devices; that is much faster when the device you want is behind a receiver.
+
+More subcommands exist for diagnostics and development:
+
+```
+# inspection
+OpenLogi.Cli controls   # dump the reprogrammable-controls (0x1b04) table per device
+OpenLogi.Cli assets     # fetch each device's render image into the cache and print its path
+
+# lighting
+OpenLogi.Cli bright <0-100>            # set backlight brightness (100 if omitted)
+OpenLogi.Cli effect <index> [hex ...]  # apply a built-in RGB effect; kbinfo lists the indexes
+OpenLogi.Cli perkey [RRGGBB]           # set every key to one color
+OpenLogi.Cli setkey <zone> [RRGGBB]    # color a single key zone
+OpenLogi.Cli zoneprobe [start]         # light 8 consecutive key zones in distinct colors
+OpenLogi.Cli anim [breathing | cycle] [RRGGBB]   # run a breathing or color-cycle animation
+
+# onboard profiles
+OpenLogi.Cli kbmode <onboard | host>  # switch between onboard-profile and host mode
+OpenLogi.Cli profiles [n]             # show onboard profile info; with n, switch to profile n
+OpenLogi.Cli dumpprofile [sector]     # hex-dump an onboard memory sector (default 1)
+OpenLogi.Cli crccheck [sector]        # verify a sector's stored CRC (default 1)
+OpenLogi.Cli writeprofile [sector]    # rewrite a sector unchanged to test writing (default 3)
+OpenLogi.Cli copyprofile <src> <dst>  # copy one sector over another
+OpenLogi.Cli patchprofile <sector> <offset> <hex ...>   # overwrite bytes inside a sector
+
+# receivers and raw HID++
+OpenLogi.Cli pair [seconds]    # open a Unifying/LIGHTSPEED pairing window (default 60 s)
+OpenLogi.Cli powerprobe        # read the hidden power-modes feature (0x1830)
+OpenLogi.Cli powerset [mode]   # experimental: set a power mode through 0x1830
+OpenLogi.Cli rawfeat <feature> <fn> [hex ...]   # call any HID++ 2.0 feature function
+```
+
+Sector numbers, profile numbers, and effect indexes are decimal; zone ids,
+offsets, power modes, feature ids, function numbers, and byte values are hex.
+The lighting probes (`effect`, `perkey`, `setkey`, `zoneprobe`, `anim`) hold
+their result for 8 to 12 seconds per device before exiting.
+
+These are development probes: most act on every connected device that supports
+them, and argument checking is minimal. `writeprofile`, `copyprofile`, and
+`patchprofile` rewrite the device's onboard profile memory, and `powerset` and
+`rawfeat` send raw requests whose effect depends on the device.
 
 ## Development
 
